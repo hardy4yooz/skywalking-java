@@ -35,4 +35,5 @@ public class CMSGCModule extends GCModule {
     protected String getNewGCName() {
         return "ParNew";
     }
+
 }

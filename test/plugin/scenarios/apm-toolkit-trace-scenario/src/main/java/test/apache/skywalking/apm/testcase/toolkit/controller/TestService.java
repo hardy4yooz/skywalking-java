@@ -18,16 +18,24 @@
 
 package test.apache.skywalking.apm.testcase.toolkit.controller;
 
+import java.util.Arrays;
+import java.util.HashMap;
+import java.util.List;
+import java.util.Map;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.function.Supplier;
+import java.util.function.Consumer;
+import java.util.function.Function;
 import org.apache.skywalking.apm.toolkit.model.User;
 import org.apache.skywalking.apm.toolkit.trace.ActiveSpan;
 import org.apache.skywalking.apm.toolkit.trace.CallableWrapper;
 import org.apache.skywalking.apm.toolkit.trace.RunnableWrapper;
 import org.apache.skywalking.apm.toolkit.trace.SupplierWrapper;
+import org.apache.skywalking.apm.toolkit.trace.ConsumerWrapper;
+import org.apache.skywalking.apm.toolkit.trace.FunctionWrapper;
 import org.apache.skywalking.apm.toolkit.trace.Tag;
 import org.apache.skywalking.apm.toolkit.trace.Trace;
 import org.springframework.stereotype.Component;
@@ -93,6 +101,26 @@ public class TestService {
         ActiveSpan.info("TestInfoMsg");
     }
 
+    @Trace
+    @Tag(key = "username", value = "returnedObj.[0].username")
+    public User[] testTagAnnotationReturnArray(final String username, final Integer age) {
+        return new User[]{new User(username, age)};
+    }
+
+    @Trace
+    @Tag(key = "username", value = "returnedObj.[0].username")
+    public List<User> testTagAnnotationReturnList(final String username, final Integer age) {
+        return Arrays.asList(new User(username, age));
+    }
+
+    @Trace
+    @Tag(key = "username", value = "returnedObj.['user'].username")
+    public Map<String, User> testTagAnnotationReturnMap(final String username, final Integer age) {
+        Map<String, User> userMap = new HashMap<>();
+        userMap.put("user", new User(username, age));
+        return userMap;
+    }
+
     public void asyncRunnable(Runnable runnable) {
         SERVICE.submit(RunnableWrapper.of(runnable));
     }
@@ -103,6 +131,14 @@ public class TestService {
 
     public void asyncSupplier(Supplier<Boolean> supplier) {
         CompletableFuture.supplyAsync(SupplierWrapper.of(supplier));
+    }
+
+    public void asyncSupplierThenAccept(Supplier<Boolean> supplier, Consumer<Boolean> consumer) {
+        CompletableFuture.supplyAsync(SupplierWrapper.of(supplier)).thenAccept(ConsumerWrapper.of(consumer));
+    }
+
+    public void asyncSupplierThenApply(Supplier<Boolean> supplier, Function function) {
+        CompletableFuture.supplyAsync(SupplierWrapper.of(supplier)).thenApply(FunctionWrapper.of(function));
     }
 
     @Trace

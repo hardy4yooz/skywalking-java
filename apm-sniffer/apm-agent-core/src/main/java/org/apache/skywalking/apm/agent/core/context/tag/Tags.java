@@ -43,7 +43,7 @@ public final class Tags {
     public static final IntegerTag HTTP_RESPONSE_STATUS_CODE = new IntegerTag(2, "http.status_code", true);
 
     /**
-     * DB_TYPE records database type, such as sql, redis, cassandra and so on.
+     * DB_TYPE records database type, such as sql, cassandra and so on.
      */
     public static final StringTag DB_TYPE = new StringTag(3, "db.type");
 
@@ -107,8 +107,163 @@ public final class Tags {
     }
 
     public static final StringTag LOGIC_ENDPOINT = new StringTag(12, "x-le");
+    /**
+     * CACHE_TYPE records cache type, such as jedis
+     */
+    public static final StringTag CACHE_TYPE = new StringTag(15, "cache.type");
+
+    /**
+     * CACHE_OP represent a command is used for "write" or "read"
+     * It's better that adding this tag to span , so OAP would analysis write/read metric accurately
+     * Reference org.apache.skywalking.apm.plugin.jedis.v4.AbstractConnectionInterceptor#parseOperation
+     * BTW "op" means Operation
+     */
+    public static final StringTag CACHE_OP = new StringTag(16, "cache.op");
+
+    /**
+     * CACHE_TYPE records the cache command
+     */
+    public static final StringTag CACHE_CMD = new StringTag(17, "cache.cmd");
+
+    /**
+     * CACHE_TYPE records the cache key
+     */
+    public static final StringTag CACHE_KEY = new StringTag(18, "cache.key");
+
+    /**
+     * CACHE_INSTANCE records the cache instance
+     */
+    public static final StringTag CACHE_INSTANCE = new StringTag(20, "cache.instance");
 
     public static final String VAL_LOCAL_SPAN_AS_LOGIC_ENDPOINT = "{\"logic-span\":true}";
+
+    public static final StringTag SQL_PARAMETERS = new StringTag(19, "db.sql.parameters");
+
+    /**
+     * LOCK_NAME records the lock name such as redisson lock name
+     */
+    public static final StringTag LOCK_NAME = new StringTag(21, "lock.name");
+
+    /**
+     * LEASE_TIME represents the maximum time to hold the lock after it's acquisition
+     * in redisson plugin,it's unit is ms
+     */
+    public static final StringTag LEASE_TIME = new StringTag(22, "lease.time");
+
+    /**
+     * THREAD_ID records the thread id
+     */
+    public static final StringTag THREAD_ID = new StringTag(23, "thread.id");
+
+    /**
+     * THREAD_CARRIER represents the actual operating system thread that carries out the execution of the virtual thread.
+     */
+    public static final StringTag THREAD_CARRIER = new StringTag(24, "thread.carrier");
+
+    /**
+     * GEN_AI_OPERATION_NAME represents the name of the operation being performed
+     */
+    public static final StringTag GEN_AI_OPERATION_NAME = new StringTag(25, "gen_ai.operation.name");
+
+    /**
+     * GEN_AI_PROVIDER_NAME represents the Generative AI provider as identified by the client or server instrumentation.
+     */
+    public static final StringTag GEN_AI_PROVIDER_NAME = new StringTag(26, "gen_ai.provider.name");
+
+    /**
+     * GEN_AI_REQUEST_MODEL represents the name of the GenAI model a request is being made to.
+     */
+    public static final StringTag GEN_AI_REQUEST_MODEL = new StringTag(27, "gen_ai.request.model");
+
+    /**
+     * GEN_AI_TOP_K represents the top_k sampling setting for the GenAI request.
+     */
+    public static final StringTag GEN_AI_TOP_K = new StringTag(28, "gen_ai.request.top_k");
+
+    /**
+     * GEN_AI_TOP_P represents the top_p sampling setting for the GenAI request.
+     */
+    public static final StringTag GEN_AI_TOP_P = new StringTag(29, "gen_ai.request.top_p");
+
+    /**
+     * GEN_AI_TEMPERATURE represents the temperature setting for the GenAI request.
+     */
+    public static final StringTag GEN_AI_TEMPERATURE = new StringTag(30, "gen_ai.request.temperature");
+
+    /**
+     * GEN_AI_TOOL_NAME represents the name of the tool utilized by the agent.
+     */
+    public static final StringTag GEN_AI_TOOL_NAME = new StringTag(31, "gen_ai.tool.name");
+
+    /**
+     * GEN_AI_TOOL_CALL_ARGUMENTS represents the parameters passed to the tool call.
+     */
+    public static final StringTag GEN_AI_TOOL_CALL_ARGUMENTS = new StringTag(32, "gen_ai.tool.call.arguments");
+
+    /**
+     * GEN_AI_TOOL_CALL_RESULT represents the result returned by the tool call (if any and if execution was successful).
+     */
+    public static final StringTag GEN_AI_TOOL_CALL_RESULT = new StringTag(33, "gen_ai.tool.call.result");
+
+    /**
+     * GEN_AI_RESPONSE_MODEL represents the name of the model that generated the response.
+     */
+    public static final StringTag GEN_AI_RESPONSE_MODEL = new StringTag(34, "gen_ai.response.model");
+
+    /**
+     * GEN_AI_RESPONSE_ID represents the unique identifier for the completion.
+     */
+    public static final StringTag GEN_AI_RESPONSE_ID = new StringTag(35, "gen_ai.response.id");
+
+    /**
+     * GEN_AI_USAGE_INPUT_TOKENS represents the number of tokens used in the GenAI input (prompt).
+     */
+    public static final StringTag GEN_AI_USAGE_INPUT_TOKENS = new StringTag(36, "gen_ai.usage.input_tokens");
+
+    /**
+     * GEN_AI_USAGE_OUTPUT_TOKENS represents the number of tokens used in the GenAI response (completion).
+     */
+    public static final StringTag GEN_AI_USAGE_OUTPUT_TOKENS = new StringTag(37, "gen_ai.usage.output_tokens");
+
+    /**
+     * GEN_AI_USAGE_TOTAL_TOKENS represents the total number of tokens used in the GenAI exchange.
+     */
+    public static final StringTag GEN_AI_CLIENT_TOKEN_USAGE = new StringTag(38, "gen_ai.client.token.usage");
+
+    /**
+     * GEN_AI_RESPONSE_FINISH_REASONS represents the array of reasons the model stopped generating tokens.
+     */
+    public static final StringTag GEN_AI_RESPONSE_FINISH_REASONS = new StringTag(39, "gen_ai.response.finish_reasons");
+
+    /**
+     * GEN_AI_STREAM_TTFR represents the time to first response (TTFR) for streaming operations.
+     */
+    public static final StringTag GEN_AI_SERVER_TIME_TO_FIRST_TOKEN = new StringTag(40, "gen_ai.server.time_to_first_token");
+
+    /**
+     * GEN_AI_INPUT_MESSAGES represents the chat history provided to the model as an input.
+     */
+    public static final StringTag GEN_AI_INPUT_MESSAGES = new StringTag(41, "gen_ai.input.messages");
+
+    /**
+     * GEN_AI_OUTPUT_MESSAGES represents the messages returned by the model where each message represents a specific model response (choice, candidate).
+     */
+    public static final StringTag GEN_AI_OUTPUT_MESSAGES = new StringTag(42, "gen_ai.output.messages");
+
+    /**
+     * GEN_AI_DATA_SOURCE_ID represents the data source identifier.
+     */
+    public static final StringTag GEN_AI_DATA_SOURCE_ID = new StringTag(43, "gen_ai.data_source.id");
+
+    /**
+     * GEN_AI_RETRIEVAL_DOCUMENTS represents the documents retrieved.
+     */
+    public static final StringTag GEN_AI_RETRIEVAL_DOCUMENTS = new StringTag(44, "gen_ai.retrieval.documents");
+
+    /**
+     * GEN_AI_RETRIEVAL_QUERY_TEXT represents the query text used for retrieval.
+     */
+    public static final StringTag GEN_AI_RETRIEVAL_QUERY_TEXT = new StringTag(45, "gen_ai.retrieval.query.text");
 
     /**
      * Creates a {@code StringTag} with the given key and cache it, if it's created before, simply return it without

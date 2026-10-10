@@ -62,6 +62,9 @@ public enum GCProvider {
         } else if (name.equals("MarkSweepCompact")) {
             // Serial collector ( -XX:+UseSerialGC )
             return new SerialGCModule(beans);
+        } else if (name.indexOf("ZGC") > -1) {
+            // Z garbage collector ( -XX:+UseZGC )
+            return new ZGCModule(beans);
         } else {
             // Unknown
             return null;

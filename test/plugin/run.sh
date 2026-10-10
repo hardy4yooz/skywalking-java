@@ -30,8 +30,10 @@ jacoco_home="${home}"/../jacoco
 scenarios_home="${home}/scenarios"
 num_of_testcases=
 
-image_version="jdk8-1.0.0"
-jacoco_version="${JACOCO_VERSION:-0.8.6}"
+container_image_version="1.0.0"
+base_image_java="eclipse-temurin:8-jdk"
+base_image_tomcat="tomcat:8.5-jdk8-openjdk"
+jacoco_version="${JACOCO_VERSION:-0.8.8}"
 
 os="$(uname)"
 
@@ -40,6 +42,9 @@ print_help() {
     echo -e "\t-f, --force_build \t\t do force to build Plugin-Test tools and images"
     echo -e "\t--cleanup, \t\t\t remove the related images and directories"
     echo -e "\t--debug, \t\t\t to save the log files and actualData.yaml"
+    echo -e "\t--container_image_version, \t specify the container docker image version. default 1.0.0"
+    echo -e "\t--base_image_java, \t\t specify the base java image name. the default is \"adoptopenjdk/openjdk8:alpine\""
+    echo -e "\t--base_image_tomcat, \t\t specify the base tomcat image name. the default is \"tomcat:8.5-jdk8-openjdk\""
 }
 
 parse_commandline() {
@@ -56,12 +61,26 @@ parse_commandline() {
             --debug)
                 debug_mode="on";
                 ;;
-            --image_version)
-                image_version="$2"
+            --container_image_version)
+                container_image_version="$2"
                 shift
                 ;;
-            --image_version=*)
-                image_version="${_key##--image_version=}"
+            --container_image_version=*)
+                container_image_version="${_key##--container_image_version=}"
+                ;;
+            --base_image_java)
+                base_image_java="$2"
+                shift
+                ;;
+            --base_image_java=*)
+                base_image_java="${_key##--base_image_java=}"
+                ;;
+            --base_image_tomcat)
+                base_image_tomcat="$2"
+                shift
+                ;;
+            --base_image_tomcat=*)
+                base_image_tomcat="${_key##--base_image_tomcat=}"
                 ;;
             -h|--help)
                 print_help
@@ -129,8 +148,18 @@ agent_home_selector() {
     _agent_home=${target_agent_home}
 }
 
+remove_dir() {
+    dir=$1
+    if [[ "${os}" == "Darwin" ]]; then
+        find ${dir} -type d -exec chmod -a "$(whoami) deny delete" {} \;
+    fi
+    rm -rf $dir
+}
+
 start_stamp=`date +%s`
 parse_commandline "$@"
+
+echo "Scenario=$scenario_name JavaImage=$base_image_java TomcatImage=$base_image_tomcat"
 
 if [[ "$cleanup" == "on" ]]; then
     do_cleanup
@@ -141,7 +170,7 @@ test -z "$scenario_name" && exitWithMessage "Missing value for the scenario argu
 
 if [[ ! -d ${agent_home} ]]; then
     echo "[WARN] SkyWalking Agent not exists"
-    ${mvnw} --batch-mode -f ${home}/../../pom.xml -Pagent -DskipTests clean package
+    ${mvnw} -q --batch-mode -f ${home}/../../pom.xml -Pagent -DskipTests clean package
 fi
 # if it fails last time, relevant information will be deleted
 
@@ -157,9 +186,13 @@ sed -i '' '/<\/sourceDirectories>/i\'$'\n''<sourceDirectory>scenarios\/'"$scenar
 sed -i '/<\/sourceDirectories>/i <sourceDirectory>scenarios\/'"$scenario_name"'<\/sourceDirectory>' ./pom.xml
 
 if [[ "$force_build" == "on" ]]; then
-    profile=
-    [[ $image_version =~ "jdk14-" ]] && profile="-Pjdk14"
-    ${mvnw} --batch-mode -f ${home}/pom.xml clean package -DskipTests ${profile}
+    ${mvnw} -q --batch-mode \
+      -f ${home}/pom.xml \
+      -DskipTests \
+      -Dbase_image_java=${base_image_java} \
+      -Dbase_image_tomcat=${base_image_tomcat} \
+      -Dcontainer_image_version=${container_image_version} \
+      clean package
 fi
 # remove scenario_name into plugin/pom.xml
 sed -i '' '/<sourceDirectory>scenarios\/'"$scenario_name"'<\/sourceDirectory>/d' ./pom.xml \
@@ -198,8 +231,21 @@ ls "${jacoco_home}"/jacocoagent.jar || curl -Lso "${jacoco_home}"/jacocoagent.ja
 ls "${jacoco_home}"/jacococli.jar || curl -Lso "${jacoco_home}"/jacococli.jar https://repo1.maven.org/maven2/org/jacoco/org.jacoco.cli/${jacoco_version}/org.jacoco.cli-${jacoco_version}-nodeps.jar
 
 supported_versions=`grep -v -E "^$|^#" ${supported_version_file}`
-for version in ${supported_versions}
+for version_line in ${supported_versions}
 do
+    # Support format: version[,key=value[,key=value...]]
+    # e.g., "2.7.14,spring.boot.version=2.7.19"
+    # First token is test.framework.version, rest are extra Maven properties.
+    version=$(echo "${version_line}" | cut -d',' -f1)
+    extra_props=""
+    remaining=$(echo "${version_line}" | cut -d',' -f2- -s)
+    if [[ -n "${remaining}" ]]; then
+        IFS=',' read -ra props <<< "${remaining}"
+        for prop in "${props[@]}"; do
+            extra_props="${extra_props} -D${prop}"
+        done
+    fi
+
     testcase_name="${scenario_name}-${version}"
 
     # testcase working directory, there are logs, data and packages.
@@ -212,7 +258,7 @@ do
     cp ./config/expectedData.yaml ${case_work_base}/data
 
     # echo "build ${testcase_name}"
-    ${mvnw} --batch-mode clean package -Dtest.framework.version=${version} && \
+    ${mvnw} -q --batch-mode clean package -Dtest.framework.version=${version} ${extra_props} && \
         mv ./target/${scenario_name}.* ${case_work_base}
 
     java -jar \
@@ -225,7 +271,7 @@ do
         -Dagent.dir=${_agent_home} \
         -Djacoco.home=${jacoco_home} \
         -Ddebug.mode=${debug_mode} \
-        -Ddocker.image.version=${image_version} \
+        -Ddocker.image.version=${container_image_version} \
         ${plugin_runner_helper} 1>${case_work_logs_dir}/helper.log
 
     [[ $? -ne 0 ]] && exitWithMessage "${testcase_name}, generate script failure!"
@@ -234,7 +280,7 @@ do
     bash ${case_work_base}/scenario.sh $debug_mode 1>${case_work_logs_dir}/${testcase_name}.log
     status=$?
     if [[ $status == 0 ]]; then
-        [[ -z $debug_mode ]] && rm -rf ${case_work_base}
+        [[ -z $debug_mode ]] && remove_dir ${case_work_base}
     else
         exitWithMessage "Testcase ${testcase_name} failed!"
     fi

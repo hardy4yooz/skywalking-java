@@ -39,36 +39,36 @@ import org.apache.skywalking.apm.agent.test.tools.SegmentStorage;
 import org.apache.skywalking.apm.agent.test.tools.SegmentStoragePoint;
 import org.apache.skywalking.apm.agent.test.tools.TracingSegmentRunner;
 import org.hamcrest.CoreMatchers;
+import org.junit.AfterClass;
 import org.junit.Before;
+import org.junit.BeforeClass;
 import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.powermock.api.mockito.PowerMockito;
-import org.powermock.core.classloader.annotations.PrepareForTest;
-import org.powermock.modules.junit4.PowerMockRunner;
-import org.powermock.modules.junit4.PowerMockRunnerDelegate;
+import org.mockito.MockedStatic;
+import org.mockito.Mockito;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
 import static org.hamcrest.CoreMatchers.is;
 import static org.junit.Assert.assertNull;
 import static org.junit.Assert.assertThat;
 import static org.junit.Assert.assertTrue;
-import static org.powermock.api.mockito.PowerMockito.when;
+import static org.mockito.Mockito.when;
 
-@RunWith(PowerMockRunner.class)
-@PowerMockRunnerDelegate(TracingSegmentRunner.class)
-@PrepareForTest({
-    RpcInternalContext.class,
-    SofaRequest.class,
-    SofaResponse.class
-})
+@RunWith(TracingSegmentRunner.class)
 public class SofaRpcConsumerInterceptorTest {
+
+    private static MockedStatic<RpcInternalContext> MOCKED_STATIC;
 
     @SegmentStoragePoint
     private SegmentStorage segmentStorage;
 
     @Rule
     public AgentServiceRule agentServiceRule = new AgentServiceRule();
+    @Rule
+    public MockitoRule rule = MockitoJUnit.rule();
 
     @Mock
     private EnhancedInstance enhancedInstance;
@@ -81,26 +81,35 @@ public class SofaRpcConsumerInterceptorTest {
     @Mock
     private ConsumerInvoker invoker;
 
-    private SofaRequest sofaRequest = PowerMockito.mock(SofaRequest.class);
+    @Mock
+    private SofaRequest sofaRequest;
     @Mock
     private MethodInterceptResult methodInterceptResult;
-
-    private SofaResponse sofaResponse = PowerMockito.mock(SofaResponse.class);
+    @Mock
+    private SofaResponse sofaResponse;
 
     private Object[] allArguments;
     private Class[] argumentTypes;
+
+    @BeforeClass
+    public static void beforeClass() {
+        MOCKED_STATIC = Mockito.mockStatic(RpcInternalContext.class);
+    }
+
+    @AfterClass
+    public static void afterClass() {
+        MOCKED_STATIC.close();
+    }
 
     @Before
     public void setUp() throws Exception {
         sofaRpcConsumerInterceptor = new SofaRpcConsumerInterceptor();
 
-        PowerMockito.mockStatic(RpcInternalContext.class);
-
         when(sofaRequest.getMethodName()).thenReturn("test");
         when(sofaRequest.getMethodArgSigs()).thenReturn(new String[] {"String"});
         when(sofaRequest.getMethodArgs()).thenReturn(new Object[] {"abc"});
         when(sofaRequest.getInterfaceName()).thenReturn("org.apache.skywalking.apm.test.TestSofaRpcService");
-        PowerMockito.when(RpcInternalContext.getContext()).thenReturn(rpcContext);
+        MOCKED_STATIC.when(RpcInternalContext::getContext).thenReturn(rpcContext);
         when(rpcContext.isConsumerSide()).thenReturn(true);
         final ProviderInfo providerInfo = new ProviderInfo();
         providerInfo.setHost("127.0.0.1");
@@ -113,7 +122,8 @@ public class SofaRpcConsumerInterceptorTest {
 
     @Test
     public void testConsumerWithAttachment() throws Throwable {
-        sofaRpcConsumerInterceptor.beforeMethod(enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
+        sofaRpcConsumerInterceptor.beforeMethod(
+            enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
         sofaRpcConsumerInterceptor.afterMethod(enhancedInstance, null, allArguments, argumentTypes, sofaResponse);
 
         assertThat(segmentStorage.getTraceSegments().size(), is(1));
@@ -125,8 +135,10 @@ public class SofaRpcConsumerInterceptorTest {
 
     @Test
     public void testConsumerWithException() throws Throwable {
-        sofaRpcConsumerInterceptor.beforeMethod(enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
-        sofaRpcConsumerInterceptor.handleMethodException(enhancedInstance, null, allArguments, argumentTypes, new RuntimeException());
+        sofaRpcConsumerInterceptor.beforeMethod(
+            enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
+        sofaRpcConsumerInterceptor.handleMethodException(
+            enhancedInstance, null, allArguments, argumentTypes, new RuntimeException());
         sofaRpcConsumerInterceptor.afterMethod(enhancedInstance, null, allArguments, argumentTypes, sofaResponse);
         assertThat(segmentStorage.getTraceSegments().size(), is(1));
         TraceSegment traceSegment = segmentStorage.getTraceSegments().get(0);
@@ -138,7 +150,8 @@ public class SofaRpcConsumerInterceptorTest {
         when(sofaResponse.isError()).thenReturn(true);
         when(sofaResponse.getAppResponse()).thenReturn(new RuntimeException());
 
-        sofaRpcConsumerInterceptor.beforeMethod(enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
+        sofaRpcConsumerInterceptor.beforeMethod(
+            enhancedInstance, null, allArguments, argumentTypes, methodInterceptResult);
         sofaRpcConsumerInterceptor.afterMethod(enhancedInstance, null, allArguments, argumentTypes, sofaResponse);
 
         assertThat(segmentStorage.getTraceSegments().size(), is(1));
@@ -172,8 +185,11 @@ public class SofaRpcConsumerInterceptorTest {
         assertThat(tags.size(), is(1));
         assertThat(SpanHelper.getLayer(span), CoreMatchers.is(SpanLayer.RPC_FRAMEWORK));
         assertThat(SpanHelper.getComponentId(span), is(43));
-        assertThat(tags.get(0)
-                       .getValue(), is("bolt://127.0.0.1:12200/org.apache.skywalking.apm.test.TestSofaRpcService.test(String)"));
+        assertThat(
+            tags.get(0)
+                .getValue(),
+            is("bolt://127.0.0.1:12200/org.apache.skywalking.apm.test.TestSofaRpcService.test(String)")
+        );
         assertThat(span.getOperationName(), is("org.apache.skywalking.apm.test.TestSofaRpcService.test(String)"));
     }
 }

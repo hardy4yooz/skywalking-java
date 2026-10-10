@@ -44,9 +44,21 @@ public abstract class AbstractClassEnhancePluginDefine {
     private static final ILog LOGGER = LogManager.getLogger(AbstractClassEnhancePluginDefine.class);
 
     /**
+     * plugin name defined in skywalking-plugin.def
+     */
+    private String pluginName;
+    /**
      * New field name.
      */
     public static final String CONTEXT_ATTR_NAME = "_$EnhancedClassField_ws";
+    /**
+     * Getter method name.
+     */
+    public static final String CONTEXT_GETTER_NAME = "getSkyWalkingDynamicField";
+    /**
+     * Setter method name.
+     */
+    public static final String CONTEXT_SETTER_NAME = "setSkyWalkingDynamicField";
 
     /**
      * Main entrance of enhancing the class.
@@ -75,7 +87,7 @@ public abstract class AbstractClassEnhancePluginDefine {
         if (witnessClasses != null) {
             for (String witnessClass : witnessClasses) {
                 if (!finder.exist(witnessClass, classLoader)) {
-                    LOGGER.warn("enhance class {} by plugin {} is not working. Because witness class {} is not existed.", transformClassName, interceptorDefineClassName, witnessClass);
+                    LOGGER.warn("enhance class {} by plugin {} is not activated. Witness class {} does not exist.", transformClassName, interceptorDefineClassName, witnessClass);
                     return null;
                 }
             }
@@ -84,7 +96,7 @@ public abstract class AbstractClassEnhancePluginDefine {
         if (!CollectionUtil.isEmpty(witnessMethods)) {
             for (WitnessMethod witnessMethod : witnessMethods) {
                 if (!finder.exist(witnessMethod, classLoader)) {
-                    LOGGER.warn("enhance class {} by plugin {} is not working. Because witness method {} is not existed.", transformClassName, interceptorDefineClassName, witnessMethod);
+                    LOGGER.warn("enhance class {} by plugin {} is not activated. Witness method {} does not exist.", transformClassName, interceptorDefineClassName, witnessMethod);
                     return null;
                 }
             }
@@ -100,7 +112,6 @@ public abstract class AbstractClassEnhancePluginDefine {
 
         return newClassBuilder;
     }
-
 
     /**
      * Begin to define how to enhance class. After invoke this method, only means definition is finished.
@@ -200,4 +211,17 @@ public abstract class AbstractClassEnhancePluginDefine {
      * @return collections of {@link InstanceMethodsInterceptV2Point}
      */
     public abstract StaticMethodsInterceptV2Point[] getStaticMethodsInterceptV2Points();
+
+    /**
+     * plugin name should be set after create PluginDefine instance
+     *
+     * @param pluginName key defined in skywalking-plugin.def
+     */
+    protected void setPluginName(final String pluginName) {
+        this.pluginName = pluginName;
+    }
+
+    public String getPluginName() {
+        return pluginName;
+    }
 }

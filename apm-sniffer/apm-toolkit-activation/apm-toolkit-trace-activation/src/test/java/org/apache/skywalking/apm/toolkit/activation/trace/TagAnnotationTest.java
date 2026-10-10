@@ -18,12 +18,14 @@
 
 package org.apache.skywalking.apm.toolkit.activation.trace;
 
+import static org.hamcrest.CoreMatchers.anything;
+import static org.hamcrest.CoreMatchers.is;
+import static org.hamcrest.MatcherAssert.assertThat;
 import java.lang.reflect.Method;
 import java.util.Arrays;
 import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
-
 import org.apache.skywalking.apm.agent.core.context.ContextManager;
 import org.apache.skywalking.apm.agent.core.context.trace.AbstractTracingSpan;
 import org.apache.skywalking.apm.agent.core.context.trace.TraceSegment;
@@ -43,15 +45,10 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.powermock.modules.junit4.PowerMockRunner;
-import org.powermock.modules.junit4.PowerMockRunnerDelegate;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
-import static org.hamcrest.CoreMatchers.anything;
-import static org.hamcrest.CoreMatchers.is;
-import static org.hamcrest.MatcherAssert.assertThat;
-
-@RunWith(PowerMockRunner.class)
-@PowerMockRunnerDelegate(TracingSegmentRunner.class)
+@RunWith(TracingSegmentRunner.class)
 public class TagAnnotationTest {
 
     @SegmentStoragePoint
@@ -59,6 +56,8 @@ public class TagAnnotationTest {
 
     @Rule
     public AgentServiceRule serviceRule = new AgentServiceRule();
+    @Rule
+    public MockitoRule rule = MockitoJUnit.rule();
 
     @Mock
     private EnhancedInstance enhancedInstance;
@@ -158,14 +157,15 @@ public class TagAnnotationTest {
         AbstractTracingSpan tracingSpan = spans.get(0);
         assertThat(tracingSpan.getOperationName(), is("testMethod"));
         SpanAssert.assertLogSize(tracingSpan, 0);
-        SpanAssert.assertTagSize(tracingSpan, 2);
+        SpanAssert.assertTagSize(tracingSpan, 3);
         List<TagValuePair> tags = SpanHelper.getTags(tracingSpan);
 
         assertThat(tags.get(0).getKey().key(), is("username"));
         assertThat(tags.get(0).getValue(), is("wangwu"));
         assertThat(tags.get(1).getKey().key(), is("info"));
         assertThat(tags.get(1).getValue(), is("username=wangwu,age=18"));
-
+        assertThat(tags.get(2).getKey().key(), is("info2"));
+        assertThat(tags.get(2).getValue(), is("username=wangwu,age=18"));
     }
 
     @Test
@@ -182,13 +182,15 @@ public class TagAnnotationTest {
         AbstractTracingSpan tracingSpan = spans.get(0);
         assertThat(tracingSpan.getOperationName(), is("testMethod"));
         SpanAssert.assertLogSize(tracingSpan, 0);
-        SpanAssert.assertTagSize(tracingSpan, 2);
+        SpanAssert.assertTagSize(tracingSpan, 3);
         List<TagValuePair> tags = SpanHelper.getTags(tracingSpan);
 
         assertThat(tags.get(0).getKey().key(), is("username"));
         assertThat(tags.get(0).getValue(), is("wangwu"));
         assertThat(tags.get(1).getKey().key(), is("info"));
         assertThat(tags.get(1).getValue(), is("username=wangwu,age=18"));
+        assertThat(tags.get(2).getKey().key(), is("info2"));
+        assertThat(tags.get(2).getValue(), is("username=wangwu,age=18"));
     }
 
     @Test
@@ -208,13 +210,15 @@ public class TagAnnotationTest {
         AbstractTracingSpan tracingSpan = spans.get(0);
         assertThat(tracingSpan.getOperationName(), is("testMethod"));
         SpanAssert.assertLogSize(tracingSpan, 0);
-        SpanAssert.assertTagSize(tracingSpan, 2);
+        SpanAssert.assertTagSize(tracingSpan, 3);
         List<TagValuePair> tags = SpanHelper.getTags(tracingSpan);
 
         assertThat(tags.get(0).getKey().key(), is("username"));
         assertThat(tags.get(0).getValue(), is("wangwu"));
         assertThat(tags.get(1).getKey().key(), is("info"));
         assertThat(tags.get(1).getValue(), is("username=wangwu,age=18"));
+        assertThat(tags.get(2).getKey().key(), is("info2"));
+        assertThat(tags.get(2).getValue(), is("username=wangwu,age=18"));
     }
 
     @Test
@@ -296,17 +300,29 @@ public class TagAnnotationTest {
             return new User(username, age);
         }
 
-        @Tags({@Tag(key = "username", value = "arg[0]"), @Tag(key = "info", value = "returnedObj.0.info")})
+        @Tags({
+            @Tag(key = "username", value = "arg[0]"),
+            @Tag(key = "info", value = "returnedObj.0.info"),
+            @Tag(key = "info2", value = "returnedObj.[0].info"),
+        })
         public List<User> testMethodWithReturnList(String username, Integer age) {
             return Arrays.asList(new User(username, age));
         }
 
-        @Tags({@Tag(key = "username", value = "arg[0]"), @Tag(key = "info", value = "returnedObj.0.info")})
+        @Tags({
+            @Tag(key = "username", value = "arg[0]"),
+            @Tag(key = "info", value = "returnedObj.0.info"),
+            @Tag(key = "info2", value = "returnedObj.[0].info"),
+        })
         public User[] testMethodWithReturnArray(String username, Integer age) {
             return new User[]{new User(username, age)};
         }
 
-        @Tags({@Tag(key = "username", value = "arg[0]"), @Tag(key = "info", value = "returnedObj.user.info")})
+        @Tags({
+            @Tag(key = "username", value = "arg[0]"),
+            @Tag(key = "info", value = "returnedObj.user.info"),
+            @Tag(key = "info2", value = "returnedObj.['user'].info")
+        })
         public Map<String, User> testMethodWithReturnMap(String username, Integer age) {
             Map<String, User> userMap = new HashMap<>();
             userMap.put("user", new User(username, age));

@@ -145,6 +145,7 @@ segmentItems:
       tags:
       - {key: url, value: 'http://localhost:8080/kafka-scenario/case/kafka-case'}
       - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
       skipAnalysis: 'false'
   - segmentId: not null
     spans:
@@ -157,11 +158,11 @@ segmentItems:
       componentId: 41
       isError: false
       spanType: Entry
-      peer: ''
+      peer: kafka-server:9092
       tags:
       - {key: mq.broker, value: 'kafka-server:9092'}
       - {key: mq.topic, value: test}
-      - {key: transmission.latency, value: not null}
+      - {key: transmission.latency, value: ge 0}
       refs:
       - {parentEndpoint: GET:/case/kafka-case, networkAddress: 'kafka-server:9092', refType: CrossProcess,
         parentSpanId: 1, parentTraceSegmentId: not null, parentServiceInstance: not
@@ -183,6 +184,7 @@ segmentItems:
         tags:
         - {key: http.method, value: GET}
         - {key: url, value: 'http://localhost:8080/kafka-scenario/case/kafka-thread2-ping'}
+        - {key: http.status_code, value: '200'}
       - operationName: Kafka/test./Consumer/testGroup2
         parentSpanId: -1
         spanId: 0
@@ -192,12 +194,12 @@ segmentItems:
         componentId: 41
         isError: false
         spanType: Entry
-        peer: ''
+        peer: kafka-server:9092
         tags:
           - {key: mq.broker, value: 'kafka-server:9092'}
           - {key: mq.topic, value: test.}
-          - {key: transmission.latency, value: not null}
-          - {key: transmission.latency, value: not null}
+          - {key: transmission.latency, value: ge 0}
+          - {key: transmission.latency, value: ge 0}
         refs:
           - {parentEndpoint: GET:/case/kafka-case, networkAddress: 'kafka-server:9092', refType: CrossProcess,
              parentSpanId: 2, parentTraceSegmentId: not null, parentServiceInstance: not
@@ -222,6 +224,7 @@ segmentItems:
         tags:
           - {key: url, value: 'http://localhost:8080/kafka-scenario/case/kafka-thread2-ping'}
           - {key: http.method, value: GET}
+          - {key: http.status_code, value: '200'}
         refs:
           - {parentEndpoint: not null, networkAddress: 'localhost:8080',
              refType: CrossProcess, parentSpanId: 1, parentTraceSegmentId: not null,
@@ -238,7 +241,7 @@ segmentItems:
         componentId: 41
         isError: false
         spanType: Entry
-        peer: ''
+        peer: kafka-server:9092
         tags:
           - { key: mq.broker, value: 'kafka-server:9092' }
           - { key: mq.topic, value: assign }

@@ -25,6 +25,7 @@ import java.util.LinkedList;
 import java.util.List;
 import java.util.Map;
 import java.util.ServiceLoader;
+import lombok.Getter;
 import org.apache.skywalking.apm.agent.core.logging.api.ILog;
 import org.apache.skywalking.apm.agent.core.logging.api.LogManager;
 import org.apache.skywalking.apm.agent.core.plugin.loader.AgentClassLoader;
@@ -37,6 +38,8 @@ public enum ServiceManager {
 
     private static final ILog LOGGER = LogManager.getLogger(ServiceManager.class);
     private Map<Class, BootService> bootedServices = Collections.emptyMap();
+    @Getter
+    private volatile boolean isBooted = false;
 
     public void boot() {
         bootedServices = loadAllServices();
@@ -47,7 +50,7 @@ public enum ServiceManager {
     }
 
     public void shutdown() {
-        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority).reversed()).forEach(service -> {
+        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority)).forEach(service -> {
             try {
                 service.shutdown();
             } catch (Throwable e) {
@@ -100,7 +103,7 @@ public enum ServiceManager {
     }
 
     private void prepare() {
-        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority)).forEach(service -> {
+        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority).reversed()).forEach(service -> {
             try {
                 service.prepare();
             } catch (Throwable e) {
@@ -110,7 +113,7 @@ public enum ServiceManager {
     }
 
     private void startup() {
-        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority)).forEach(service -> {
+        bootedServices.values().stream().sorted(Comparator.comparingInt(BootService::priority).reversed()).forEach(service -> {
             try {
                 service.boot();
             } catch (Throwable e) {
@@ -127,6 +130,7 @@ public enum ServiceManager {
                 LOGGER.error(e, "Service [{}] AfterBoot process fails.", service.getClass().getName());
             }
         }
+        isBooted = true;
     }
 
     /**

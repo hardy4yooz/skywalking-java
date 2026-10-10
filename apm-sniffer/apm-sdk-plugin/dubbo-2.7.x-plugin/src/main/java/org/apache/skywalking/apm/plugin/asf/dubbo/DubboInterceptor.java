@@ -49,11 +49,11 @@ public class DubboInterceptor implements InstanceMethodsAroundInterceptor {
     public static final String ARGUMENTS = "arguments";
 
     /**
-     * <h2>Consumer:</h2> The serialized trace context data will
+     * Consumer: The serialized trace context data will
      * inject to the {@link RpcContext#attachments} for transport to provider side.
      * <p>
-     * <h2>Provider:</h2> The serialized trace context data will extract from
-     * {@link RpcContext#attachments}. current trace segment will ref if the serialize context data is not null.
+     * Provider: The serialized trace context data will extract from
+     * {@link RpcContext#attachments}. current trace segment will ref if the serialization context data is not null.
      */
     @Override
     public void beforeMethod(EnhancedInstance objInst, Method method, Object[] allArguments, Class<?>[] argumentsTypes,
@@ -79,7 +79,7 @@ public class DubboInterceptor implements InstanceMethodsAroundInterceptor {
             CarrierItem next = contextCarrier.items();
             while (next.hasNext()) {
                 next = next.next();
-                rpcContext.getAttachments().put(next.getHeadKey(), next.getHeadValue());
+                rpcContext.setAttachment(next.getHeadKey(), next.getHeadValue());
                 if (invocation.getAttachments().containsKey(next.getHeadKey())) {
                     invocation.getAttachments().remove(next.getHeadKey());
                 }

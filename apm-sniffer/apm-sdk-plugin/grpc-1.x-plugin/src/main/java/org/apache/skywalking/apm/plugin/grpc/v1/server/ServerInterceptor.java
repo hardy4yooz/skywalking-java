@@ -18,14 +18,24 @@
 
 package org.apache.skywalking.apm.plugin.grpc.v1.server;
 
+import io.grpc.Context;
+import io.grpc.Contexts;
 import io.grpc.Metadata;
 import io.grpc.ServerCall;
 import io.grpc.ServerCallHandler;
 import org.apache.skywalking.apm.agent.core.context.CarrierItem;
 import org.apache.skywalking.apm.agent.core.context.ContextCarrier;
+import org.apache.skywalking.apm.agent.core.context.ContextManager;
+import org.apache.skywalking.apm.agent.core.context.ContextSnapshot;
+import org.apache.skywalking.apm.agent.core.context.trace.AbstractSpan;
+import org.apache.skywalking.apm.agent.core.context.trace.SpanLayer;
+import org.apache.skywalking.apm.network.trace.component.ComponentsDefine;
 import org.apache.skywalking.apm.util.StringUtil;
 
+import static org.apache.skywalking.apm.plugin.grpc.v1.OperationNameFormatUtil.formatOperationName;
+
 public class ServerInterceptor implements io.grpc.ServerInterceptor {
+
     @Override
     public <REQUEST, RESPONSE> ServerCall.Listener<REQUEST> interceptCall(ServerCall<REQUEST, RESPONSE> call,
         Metadata headers, ServerCallHandler<REQUEST, RESPONSE> handler) {
@@ -38,7 +48,26 @@ public class ServerInterceptor implements io.grpc.ServerInterceptor {
                 next.setHeadValue(contextValue);
             }
         }
-        return new TracingServerCallListener<>(handler.startCall(new TracingServerCall<>(call), headers), call
-                .getMethodDescriptor(), contextCarrier);
+
+        final AbstractSpan span = ContextManager
+                .createEntrySpan(formatOperationName(call.getMethodDescriptor()), contextCarrier);
+        span.setComponent(ComponentsDefine.GRPC);
+        span.setLayer(SpanLayer.RPC_FRAMEWORK);
+        ContextSnapshot contextSnapshot = ContextManager.capture();
+        AbstractSpan asyncSpan = span.prepareForAsync();
+
+        ServerCall.Listener<REQUEST> listener = Contexts.interceptCall(
+            Context.current(),
+                new TracingServerCall<>(call, contextSnapshot, asyncSpan),
+                headers,
+                (serverCall, metadata) -> new TracingServerCallListener<>(
+                        handler.startCall(serverCall, metadata),
+                        serverCall.getMethodDescriptor(),
+                        contextSnapshot,
+                        asyncSpan
+                )
+        );
+        ContextManager.stopSpan(asyncSpan);
+        return listener;
     }
 }

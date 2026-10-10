@@ -20,10 +20,10 @@ package org.apache.skywalking.apm.plugin.spring.mvc.commons;
 import org.apache.skywalking.apm.agent.core.context.tag.Tags;
 import org.apache.skywalking.apm.agent.core.context.trace.AbstractSpan;
 import org.apache.skywalking.apm.agent.core.util.CollectionUtil;
+import org.apache.skywalking.apm.plugin.servlet.HttpRequestWrapper;
 import org.apache.skywalking.apm.util.StringUtil;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 
-import javax.servlet.http.HttpServletRequest;
 import java.util.ArrayList;
 import java.util.Collections;
 import java.util.Enumeration;
@@ -32,7 +32,7 @@ import java.util.List;
 import java.util.Map;
 
 public class RequestUtil {
-    public static void collectHttpParam(HttpServletRequest request, AbstractSpan span) {
+    public static void collectHttpParam(HttpRequestWrapper request, AbstractSpan span) {
         final Map<String, String[]> parameterMap = request.getParameterMap();
         if (parameterMap != null && !parameterMap.isEmpty()) {
             String tagValue = CollectionUtil.toString(parameterMap);
@@ -55,7 +55,7 @@ public class RequestUtil {
         }
     }
 
-    public static void collectHttpHeaders(HttpServletRequest request, AbstractSpan span) {
+    public static void collectHttpHeaders(HttpRequestWrapper request, AbstractSpan span) {
         final List<String> headersList = new ArrayList<>(SpringMVCPluginConfig.Plugin.Http.INCLUDE_HTTP_HEADERS.size());
         SpringMVCPluginConfig.Plugin.Http.INCLUDE_HTTP_HEADERS.stream()
                 .filter(
@@ -101,7 +101,12 @@ public class RequestUtil {
     }
 
     public static Enumeration<String> getHeaders(final ServerHttpRequest request, final String headerName) {
-        List<String> values = request.getHeaders().get(headerName);
+        // Use getValuesAsList(String) rather than get(Object): Spring Framework 7 dropped the
+        // MultiValueMap contract from HttpHeaders, removing List get(Object). getValuesAsList(String)
+        // is declared on HttpHeaders itself in Spring 5, 6 and 7 with an identical descriptor.
+        // Note it additionally splits comma-delimited values, which is the more correct reading
+        // for header collection.
+        List<String> values = request.getHeaders().getValuesAsList(headerName);
         if (values == null) {
             return Collections.enumeration(Collections.emptyList());
         }

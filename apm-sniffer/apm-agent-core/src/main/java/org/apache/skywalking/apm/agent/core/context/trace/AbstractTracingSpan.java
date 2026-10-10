@@ -24,6 +24,7 @@ import java.util.List;
 import java.util.Map;
 import org.apache.skywalking.apm.agent.core.boot.ServiceManager;
 import org.apache.skywalking.apm.agent.core.conf.Config;
+import org.apache.skywalking.apm.agent.core.conf.Constants;
 import org.apache.skywalking.apm.agent.core.context.ContextManager;
 import org.apache.skywalking.apm.agent.core.context.TracingContext;
 import org.apache.skywalking.apm.agent.core.context.status.StatusCheckService;
@@ -32,7 +33,6 @@ import org.apache.skywalking.apm.agent.core.context.tag.Tags;
 import org.apache.skywalking.apm.agent.core.context.util.KeyValuePair;
 import org.apache.skywalking.apm.agent.core.context.util.TagValuePair;
 import org.apache.skywalking.apm.agent.core.context.util.ThrowableTransformer;
-import org.apache.skywalking.apm.agent.core.dictionary.DictionaryUtil;
 import org.apache.skywalking.apm.network.language.agent.v3.SpanObject;
 import org.apache.skywalking.apm.network.language.agent.v3.SpanType;
 import org.apache.skywalking.apm.network.trace.component.Component;
@@ -63,7 +63,8 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
     private volatile boolean isAsyncStopped = false;
 
     /**
-     * The context to which the span belongs
+     * The context to which the span belongs.
+     * This should not be called when {@link #ignored} is true.
      */
     protected final TracingContext owner;
 
@@ -98,6 +99,11 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
      * Tracing Mode. If true means represents all spans generated in this context should skip analysis.
      */
     protected boolean skipAnalysis;
+
+    /**
+     * The ignore flag of this span.
+     */
+    protected boolean ignored;
 
     protected AbstractTracingSpan(int spanId, int parentSpanId, String operationName, TracingContext owner) {
         this.operationName = operationName;
@@ -169,6 +175,9 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
         if (!errorOccurred && ServiceManager.INSTANCE.findService(StatusCheckService.class).isError(t)) {
             errorOccurred();
         }
+        if (logs.size() >= Config.Agent.LOG_LIMIT_PER_SPAN) {
+            return this;
+        }
         logs.add(new LogDataEntity.Builder().add(new KeyValuePair("event", "error"))
                                             .add(new KeyValuePair("error.kind", t.getClass().getName()))
                                             .add(new KeyValuePair("message", t.getMessage()))
@@ -189,6 +198,9 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
     public AbstractTracingSpan log(long timestampMicroseconds, Map<String, ?> fields) {
         if (logs == null) {
             logs = new LinkedList<>();
+        }
+        if (logs.size() >= Config.Agent.LOG_LIMIT_PER_SPAN) {
+            return this;
         }
         LogDataEntity.Builder builder = new LogDataEntity.Builder();
         for (Map.Entry<String, ?> entry : fields.entrySet()) {
@@ -274,7 +286,7 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
         if (this.layer != null) {
             spanBuilder.setSpanLayerValue(this.layer.getCode());
         }
-        if (componentId != DictionaryUtil.nullValue()) {
+        if (componentId != Constants.NULL_VALUE) {
             spanBuilder.setComponentId(componentId);
         }
         spanBuilder.setIsError(errorOccurred);
@@ -318,7 +330,9 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
         if (isInAsyncMode) {
             throw new RuntimeException("Prepare for async repeatedly. Span is already in async mode.");
         }
-        ContextManager.awaitFinishAsync(this);
+        if (!ignored) {
+            ContextManager.awaitFinishAsync(this);
+        }
         isInAsyncMode = true;
         return this;
     }
@@ -332,18 +346,28 @@ public abstract class AbstractTracingSpan implements AbstractSpan {
             throw new RuntimeException("Can not do async finish for the span repeatedly.");
         }
         this.endTime = System.currentTimeMillis();
-        owner.asyncStop(this);
+        if (!ignored) {
+            owner.asyncStop(this);
+        }
         isAsyncStopped = true;
         return this;
     }
 
     @Override
     public boolean isProfiling() {
+        if (ignored) {
+            return false;
+        }
         return this.owner.profileStatus().isProfiling();
     }
 
     @Override
     public void skipAnalysis() {
         this.skipAnalysis = true;
+    }
+
+    @Override
+    public void forceIgnoring() {
+        this.ignored = true;
     }
 }

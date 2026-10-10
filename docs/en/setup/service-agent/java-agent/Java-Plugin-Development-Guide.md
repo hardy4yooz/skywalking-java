@@ -1,5 +1,5 @@
 # Plugin Development Guide
-This document describes how to understand, develop and contribute a plugin. 
+This document describes how to understand, develop and contribute a plugin.
 
 There are 2 kinds of plugin:
 1. [Tracing plugin](#tracing-plugin). Follow the distributed tracing concept to collect spans with tags and logs.
@@ -11,7 +11,7 @@ We also provide the [plugin test tool](#plugin-test-tool) to verify the data col
 ## Concepts
 ### Span
 The span is an important and recognized concept in the distributed tracing system. Learn about the **span** from the
-[Google Dapper Paper](https://research.google.com/pubs/pub36356.html)  and
+[Google Dapper Paper](https://research.google/pubs/dapper-a-large-scale-distributed-systems-tracing-infrastructure/)  and
 [OpenTracing](http://opentracing.io)
 
 SkyWalking has supported OpenTracing and OpenTracing-Java API since 2017. Our concepts of the span are similar to that of the Google Dapper Paper and OpenTracing. We have also extended the span.
@@ -19,7 +19,7 @@ SkyWalking has supported OpenTracing and OpenTracing-Java API since 2017. Our co
 There are three types of span:
 
 1.1 EntrySpan
-The EntrySpan represents a service provider. It is also an endpoint on the server end. As an APM system, our target is the 
+The EntrySpan represents a service provider. It is also an endpoint on the server end. As an APM system, our target is the
 application servers. Therefore, almost all the services and MQ-consumers are EntrySpan.
 
 1.2 LocalSpan
@@ -28,10 +28,10 @@ nor a service (e.g. HTTP service) provider/consumer.
 
 1.3 ExitSpan
 The ExitSpan represents a client of service or MQ-producer. It is named the `LeafSpan` in the early versions of SkyWalking.
-For example, accessing DB through JDBC and reading Redis/Memcached are classified as an ExitSpan. 
+For example, accessing DB through JDBC and reading Redis/Memcached are classified as an ExitSpan.
 
 ### ContextCarrier
-In order to implement distributed tracing, cross-process tracing has to be bound, and the context must propagate 
+In order to implement distributed tracing, cross-process tracing has to be bound, and the context must propagate
 across the process. This is where the ContextCarrier comes in.
 
 Here are the steps on how to use the **ContextCarrier** in an `A->B` distributed call.
@@ -67,7 +67,7 @@ See the following examples, where we use the Apache HTTPComponent client plugin 
 ```
 
 ### ContextSnapshot
-Besides cross-process tracing, cross-thread tracing has to be supported as well. For instance, both async process (in-memory MQ) 
+Besides cross-process tracing, cross-thread tracing has to be supported as well. For instance, both async process (in-memory MQ)
 and batch process are common in Java. Cross-process and cross-thread tracing are very similar in that they both require propagating
 context, except that cross-thread tracing does not require serialization.
 
@@ -96,7 +96,7 @@ Create LocalSpan according to the operation name (e.g. full method signature).
 ```java
 public static AbstractSpan createExitSpan(String endpointName, ContextCarrier carrier, String remotePeer)
 ```
-Create ExitSpan according to the operation name (e.g. service name, uri) and the new **ContextCarrier** and peer address 
+Create ExitSpan according to the operation name (e.g. service name, uri) and the new **ContextCarrier** and peer address
 (e.g. ip+port, hostname+port).
 
 ### AbstractSpan
@@ -165,7 +165,7 @@ The value should be an integer. The response code of OAL entities corresponds to
 #### Tag keys `db.statement` and `db.type`.
 The value of `db.statement` should be a string that represents the database statement, such as SQL, or `[No statement]/`+span#operationName if the value is empty.
 When the exit span contains this tag, OAP samples the slow statements based on `agent-analyzer/default/maxSlowSQLLength`.
-The threshold of slow statement is defined in accordance with `agent-analyzer/default/slowDBAccessThreshold`. 
+The threshold of slow statement is defined in accordance with `agent-analyzer/default/slowDBAccessThreshold`.
 Check **Slow Database Statement** document of OAP server for details.
 
 #### Extension logic endpoint: Tag key `x-le`
@@ -184,9 +184,57 @@ The value of `x-le` should be in JSON format. There are two options:
 {
   "logic-span": true
 }
-``` 
+```
+
+#### Virtual Database Relative Tags
+SkyWalking analysis Database(SQL-like) performance metrics through the following tags.
+
+```java
+    public static final StringTag DB_TYPE = new StringTag(3, "db.type");
+    public static final StringTag DB_STATEMENT = new StringTag(5, "db.statement");
+```
+
+* `db.type` records database type, such as sql, cassandra, Elasticsearch. 
+* `db.statement`records the sql statement of the database access.
+
+Read [backend's virtual database doc](https://skywalking.apache.org/docs/main/next/en/setup/service-agent/virtual-database/) for more details. 
+
+#### Virtual Cache Relative Tags
+SkyWalking analysis cache performance related metrics through the following tags.
+
+```java
+    public static final StringTag CACHE_TYPE = new StringTag(15, "cache.type");
+    public static final StringTag CACHE_CMD = new StringTag(17, "cache.cmd");
+    public static final StringTag CACHE_OP = new StringTag(16, "cache.op");
+    public static final StringTag CACHE_KEY = new StringTag(18, "cache.key");
+```
+
+* `cache.type` indicates the cache type , usually it's official name of cache (e.g. Redis)
+* `cache.cmd`  indicates the cache command that would be sent to cache server (e.g. setnx)
+* `cache.op`   indicates the command is used for `write` or `read` operation , usually the value is converting from `command` 
+* `cache.key`  indicates the cache key that would be sent to cache server , this tag maybe null , as string type key would be collected usually.  
+
+In order to decide which `op` should be converted to flexibly , It's better that providing config property .
+Reference  [Jedis-4.x-plugin](https://github.com/apache/skywalking-java/blob/main/apm-sniffer/apm-sdk-plugin/jedis-plugins/jedis-4.x-plugin/src/main/java/org/apache/skywalking/apm/plugin/jedis/v4/JedisPluginConfig.java)
+
+#### Virtual Message Queue (MQ) Relative Tags
+
+SkyWalking analysis MQ performance related metrics through the following tags.
+
+```java
+    public static final StringTag MQ_QUEUE = new StringTag(7, "mq.queue");
+    public static final StringTag MQ_TOPIC = new StringTag(9, "mq.topic");
+    public static final StringTag TRANSMISSION_LATENCY = new StringTag(15, "transmission.latency", false);
+```
+* `mq.queue`   indicates MQ queue name 
+* `mq.topic`   indicates MQ topic name , It's optional as some MQ don't hava concept of `topic`
+* `transmission.latency` The transmission latency from consumer to producer. Usually you needn't to record this tag manually, instead to call  `contextCarrier.extensionInjector().injectSendingTimestamp();` to record tag `sendingTimestamp` on producer side , and SkyWalking would record this tag on consumer side if `sw8-x` context carrier(from producer side) contains `sendingTimestamp`
+
+Notice , you should set `peer` at both sides(producer and consumer). And the value of peer should represent the MQ server cluster.
+
 
 ### Advanced APIs
+
 #### Async Span APIs
 There is a set of advanced APIs in Span which is specifically designed for async use cases. When tags, logs, and attributes (including end time) of the span need to be set in another thread, you should use these APIs.
 
@@ -271,8 +319,8 @@ Example：
 ```java
 @Override
 protected ClassMatch enhanceClassName() {
-    return byName("org.apache.catalina.core.StandardEngineValve");		
-}		      
+    return byName("org.apache.catalina.core.StandardEngineValve");
+}
 
 ```
 
@@ -297,13 +345,22 @@ public interface InstanceMethodsInterceptPoint {
 }
 ```
 You may also use `Matcher` to set the target methods. Return **true** in `isOverrideArgs`, if you want to change the argument
-ref in interceptor.
+ref in interceptor. 
+Please refer to [bytebuddy](https://bytebuddy.net/#/) for details of defining `ElementMatcher`.
+
+In Skywalking, we provide 3 classes to facilitate `ElementMatcher` definition:
+* `AnnotationTypeNameMatch`: Check on whether there is a certain annotation in the target method.
+* `ReturnTypeNameMatch`: Check the return type name (package name + `.` + class name) of the target method.
+* `ArgumentTypeNameMatch`: Check on the argument index and the type name (package name + `.` + class name) of the target method.
+
+**Attention**:
+* In case of using `ReturnTypeNameMatch` and `ArgumentTypeNameMatch`, use [Lxxx; (Java file format defined in [JVM Specification](https://docs.oracle.com/javase/specs/jvms/se8/html/)) to define an Array type. For example, you should write `[Ljava.lang.String;` for `java.lang.String[]`.
 
 The following sections will tell you how to implement the interceptor.
 
 3. Add plugin definition into the `skywalking-plugin.def` file.
 ```properties
-tomcat-7.x/8.x=TomcatInstrumentation
+tomcat=TomcatInstrumentation
 ```
 
 4. Set up `witnessClasses` and/or `witnessMethods` if the instrumentation has to be activated in specific versions.
@@ -318,7 +375,7 @@ tomcat-7.x/8.x=TomcatInstrumentation
        "foo.Bar"
      };
    }
-   
+
    // The plugin is activated only when the foo.Bar#hello method exists.
    @Override
    protected List<WitnessMethod> witnessMethods() {
@@ -330,10 +387,10 @@ tomcat-7.x/8.x=TomcatInstrumentation
    ```
    For more examples, see [WitnessTest.java](../../../../../apm-sniffer/apm-agent-core/src/test/java/org/apache/skywalking/apm/agent/core/plugin/witness/WitnessTest.java)
 
-   
+
 
 ### Implement an interceptor
-As an interceptor for an instance method, it has to implement 
+As an interceptor for an instance method, it has to implement
 `org.apache.skywalking.apm.agent.core.plugin.interceptor.enhance.InstanceMethodsAroundInterceptor`
 ```java
 /**
@@ -464,18 +521,18 @@ Every plugin could declare one or more classes to represent the config by using 
 could initialize this class' static field through System environments, System properties, and `agent.config` static file.
 
 The `#root()` method in the `@PluginConfig` annotation requires declaring the root class for the initialization process.
-Typically, SkyWalking prefers to use nested inner static classes for the hierarchy of the configuration. 
+Typically, SkyWalking prefers to use nested inner static classes for the hierarchy of the configuration.
 We recommend using `Plugin`/`plugin-name`/`config-key` as the nested classes structure of the config class.
 
-**NOTE**: because of the Java ClassLoader mechanism, the `@PluginConfig` annotation should be added on the real class used in the interceptor codes. 
+**NOTE**: because of the Java ClassLoader mechanism, the `@PluginConfig` annotation should be added on the real class used in the interceptor codes.
 
-In the following example, `@PluginConfig(root = SpringMVCPluginConfig.class)` indicates that initialization should 
+In the following example, `@PluginConfig(root = SpringMVCPluginConfig.class)` indicates that initialization should
 start with using `SpringMVCPluginConfig` as the root. Then, the config key of the attribute `USE_QUALIFIED_NAME_AS_ENDPOINT_NAME`
 should be `plugin.springmvc.use_qualified_name_as_endpoint_name`.
 ```java
 public class SpringMVCPluginConfig {
     public static class Plugin {
-        // NOTE, if move this annotation on the `Plugin` or `SpringMVCPluginConfig` class, it no longer has any effect. 
+        // NOTE, if move this annotation on the `Plugin` or `SpringMVCPluginConfig` class, it no longer has any effect.
         @PluginConfig(root = SpringMVCPluginConfig.class)
         public static class SpringMVC {
             /**
@@ -509,12 +566,12 @@ public class SpringMVCPluginConfig {
 Java agent plugin could use meter APIs to collect metrics for backend analysis.
 
 * `Counter` API represents a single monotonically increasing counter which automatically collects data and reports to the backend.
-```java
-import org.apache.skywalking.apm.agent.core.meter.MeterFactory;
+  ```java
+  import org.apache.skywalking.apm.agent.core.meter.MeterFactory;
 
-Counter counter = MeterFactory.counter(meterName).tag("tagKey", "tagValue").mode(Counter.Mode.INCREMENT).build();
-counter.increment(1d);
-```
+  Counter counter = MeterFactory.counter(meterName).tag("tagKey", "tagValue").mode(Counter.Mode.INCREMENT).build();
+  counter.increment(1d);
+  ```
 1. `MeterFactory.counter` creates a new counter builder with the meter name.
 1. `Counter.Builder.tag(String key, String value)` marks a tag key/value pair.
 1. `Counter.Builder.mode(Counter.Mode mode)` changes the counter mode. `RATE` mode means the reporting rate to the backend.
@@ -547,6 +604,7 @@ histogram.addValue(3);
 1. `Histogram.addValue(double value)` adds value into the histogram, and automatically analyzes what bucket count needs to be incremented. Rule: count into [step1, step2).
 
 # Plugin Test Tool
+
 The [Apache SkyWalking Agent Test Tool Suite](https://github.com/apache/skywalking-agent-test-tool) is an incredibly useful test tool suite that is available in a wide variety of agent languages. It includes the mock collector and validator. The mock collector is a SkyWalking receiver, like the OAP server.
 
 You could learn how to use this tool to test the plugin in [this doc](Plugin-test.md). This is a must if you want to contribute plugins to the SkyWalking official repo.
@@ -560,6 +618,29 @@ Please follow these steps:
 1. Follow this guide to develop. Make sure comments and test cases are provided.
 1. Develop and test.
 1. Provide the automatic test cases. Learn `how to write the plugin test case` from this [doc](Plugin-test.md)
-1. Send a pull request and ask for review. 
+1. Send a pull request and ask for review.
 1. The plugin committers will approve your plugins, plugin CI-with-IT, e2e, and the plugin tests will be passed.
-1. The plugin is accepted by SkyWalking. 
+1. The plugin is accepted by SkyWalking.
+
+### Accessing package-private target classes
+
+When a plugin needs to call methods on a **package-private** class in the target library (e.g., `MongoClusterImpl` which is `final class` without `public`), you cannot import or cast to it from the plugin's `org.apache.skywalking` package.
+
+**Important:** Same-package helper classes do NOT work because the agent and application use different classloaders. Java treats them as different runtime packages even with identical package names, so package-private access is denied with `IllegalAccessError`.
+
+**Solution:** Use `setAccessible` reflection to call public methods on package-private classes:
+
+```java
+try {
+    java.lang.reflect.Method method = objInst.getClass().getMethod("publicMethodName");
+    method.setAccessible(true);  // Required: class is package-private
+    Object result = method.invoke(objInst);
+    if (result instanceof EnhancedInstance) {
+        ((EnhancedInstance) result).setSkyWalkingDynamicField(value);
+    }
+} catch (Exception e) {
+    logger.warn("Failed to access method", e);
+}
+```
+
+**When to use:** Only when the target class is package-private and you need to call its public methods. Prefer normal casting in interceptors when the class is public.

@@ -16,37 +16,41 @@
 # See the License for the specific language governing permissions and
 # limitations under the License.
 
-set -ex
 [[ -n $DEBUG_MODE ]] && export
 
-function exitOnError() {
+exitOnError() {
     echo -e "\033[31m[ERROR] $1\033[0m">&2
     exitAndClean 1
 }
 
-function exitAndClean() {
-    [[ -n $DEBUG_MODE ]] && exit $1;
+exitAndClean() {
+    if [[ -n $DEBUG_MODE ]]; then
+        chmod -R a+r ${SCENARIO_HOME} 2>/dev/null
+        exit $1
+    fi
 
     [[ -f ${SCENARIO_HOME}/data/actualData.yaml ]] && rm -rf ${SCENARIO_HOME}/data/actualData.yaml
     [[ -d ${LOGS_HOME} ]] && rm -rf ${LOGS_HOME}
     exit $1
 }
 
-function healthCheck() {
+healthCheck() {
     HEALTH_CHECK_URL=$1
-    STATUS_CODE="-1"
-    TIMES=${TIMES:-150}
-    for ((i=1; i<=${TIMES}; i++));
+    STATUS=""
+    TIMES=${TIMES:-60}
+    i=1
+    while [[ $i -lt ${TIMES} ]];
     do
-        STATUS_CODE="$(curl --max-time 3 -Is ${HEALTH_CHECK_URL} | head -n 1)"
-        if [[ $STATUS_CODE == *"200"* ]]; then
-          echo "${HEALTH_CHECK_URL}: ${STATUS_CODE}"
+        STATUS=$(curl --max-time 3 -Is ${HEALTH_CHECK_URL} | grep -oE "HTTP/.*\s+200")
+        if [[ -n "$STATUS" ]]; then
+          echo "${HEALTH_CHECK_URL}: ${STATUS}"
           return 0
         fi
-        sleep 2
+        sleep 3
+        i=$(($i + 1))
     done
 
-    exitOnError "${SCENARIO_NAME}-${SCENARIO_VERSION} url=${HEALTH_CHECK_URL}, status=${STATUS_CODE} health check failed!"
+    exitOnError "${SCENARIO_NAME}-${SCENARIO_VERSION} url=${HEALTH_CHECK_URL}, status=${STATUS} health check failed!"
 }
 
 if [[ -z "${SCENARIO_START_SCRIPT}" ]]; then
@@ -66,7 +70,7 @@ if [[ ! -f /var/run/${SCENARIO_NAME}/${SCENARIO_START_SCRIPT} ]]; then
 fi
 
 echo "To start mock collector"
-${TOOLS_HOME}/skywalking-mock-collector/bin/collector-startup.sh 1>${LOGS_HOME}/collector.out &
+bash ${TOOLS_HOME}/skywalking-mock-collector/bin/collector-startup.sh 1>${LOGS_HOME}/collector.out &
 healthCheck http://localhost:12800/receiveData
 
 # start applications
@@ -82,7 +86,9 @@ export agent_opts="
     -Dskywalking.agent.authentication=test-token
     -Dskywalking.meter.report_interval=1
     -Xms256m -Xmx256m ${agent_opts}"
-exec /var/run/${SCENARIO_NAME}/${SCENARIO_START_SCRIPT} 1>${LOGS_HOME}/scenario.out &
+
+bash /var/run/${SCENARIO_NAME}/${SCENARIO_START_SCRIPT} >${LOGS_HOME}/scenario.out 2>&1 &
+sleep 5
 
 healthCheck ${SCENARIO_HEALTH_CHECK_URL}
 
@@ -99,7 +105,7 @@ java -jar \
     -Xmx256m -Xms256m \
     -DcaseName="${SCENARIO_NAME}-${SCENARIO_VERSION}" \
     -DtestCasePath=${SCENARIO_HOME}/data/ \
-    ${TOOLS_HOME}/skywalking-validator.jar 1>${LOGS_HOME}/validatolr.out
+    ${TOOLS_HOME}/skywalking-validator.jar 1>${LOGS_HOME}/validator.out
 status=$?
 
 if [[ $status -eq 0 ]]; then

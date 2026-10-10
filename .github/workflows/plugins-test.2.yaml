@@ -27,9 +27,6 @@ on:
       - 'test/plugin/**'
       - '**/pom.xml'
       - '!**.md'
-  push:
-    branches:
-      - test/ci/*
 
 concurrency:
   group: plugins-2-${{ github.event.pull_request.number || github.ref }}
@@ -44,6 +41,21 @@ jobs:
       - uses: actions/checkout@v2
         with:
           submodules: true
+      - name: Disable containerd image store
+        run: |
+          DAEMON_JSON="/etc/docker/daemon.json"
+          if [ -f "$DAEMON_JSON" ]; then
+            sudo jq '. + {"features": {"containerd-snapshotter": false}}' "$DAEMON_JSON" \
+              | sudo tee "${DAEMON_JSON}.tmp" > /dev/null
+            sudo mv "${DAEMON_JSON}.tmp" "$DAEMON_JSON"
+          else
+            echo '{"features": {"containerd-snapshotter": false}}' \
+              | sudo tee "$DAEMON_JSON" > /dev/null
+          fi
+          sudo systemctl restart docker
+          docker version
+          docker info
+          echo "DOCKER_API_VERSION=$(docker version --format '{{.Server.APIVersion}}')" >> "$GITHUB_ENV"
       - name: Build
         uses: ./.github/actions/build
 
@@ -62,12 +74,13 @@ jobs:
           - rabbitmq-scenario
           - redisson-scenario
           - resttemplate-4.x-scenario
-          - servicecomb-0.x-scenario
+          - spring-boot-2.x-scenario
           - servicecomb-1.x-scenario
+          - servicecomb-2.x-scenario
           - shardingsphere-3.x-scenario
           - shardingsphere-4.0.x-scenario
           - shardingsphere-4.x-scenario
-          - shardingsphere-5.0.0-beta-scenario
+          - shardingsphere-5.0.0-scenario
           - sofarpc-scenario
           - solrj-7.x-scenario
           - spring-3.0.x-scenario
@@ -78,12 +91,21 @@ jobs:
           - struts2.3-scenario
           - struts2.5-scenario
           - cxf-scenario
+          - okhttp2-scenario
+          - jersey-2.0.x-2.25.x-scenario
+          - jersey-2.26.x-2.39.x-scenario
+          - websphere-liberty-23.x-scenario
+          - nacos-client-2.x-scenario
+          - rocketmq-scenario
+          - rocketmq-5-grpc-scenario
+          - elasticsearch-java-scenario
     steps:
       - uses: actions/checkout@v2
         with:
           submodules: true
-      - uses: actions/setup-java@v1
+      - uses: actions/setup-java@v2
         with:
+          distribution: temurin
           java-version: 8
       - name: Run Plugin Test
         uses: ./.github/actions/run

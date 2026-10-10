@@ -153,6 +153,45 @@ segmentItems:
       - {key: p2, value: '16'}
       - {key: username, value: lisi}
       skipAnalysis: 'true'
+    - operationName: test.apache.skywalking.apm.testcase.toolkit.controller.TestService.testTagAnnotationReturnArray(java.lang.String,java.lang.Integer)
+      parentSpanId: 0
+      spanId: 11
+      spanLayer: Unknown
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 0
+      isError: false
+      spanType: Local
+      peer: ''
+      tags:
+        - {key: username, value: lisi}
+      skipAnalysis: 'true'
+    - operationName: test.apache.skywalking.apm.testcase.toolkit.controller.TestService.testTagAnnotationReturnList(java.lang.String,java.lang.Integer)
+      parentSpanId: 0
+      spanId: 12
+      spanLayer: Unknown
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 0
+      isError: false
+      spanType: Local
+      peer: ''
+      tags:
+        - {key: username, value: wangwu}
+      skipAnalysis: 'true'
+    - operationName: test.apache.skywalking.apm.testcase.toolkit.controller.TestService.testTagAnnotationReturnMap(java.lang.String,java.lang.Integer)
+      parentSpanId: 0
+      spanId: 13
+      spanLayer: Unknown
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 0
+      isError: false
+      spanType: Local
+      peer: ''
+      tags:
+        - {key: username, value: zhaoliu}
+      skipAnalysis: 'true'
     - operationName: GET:/case/tool-kit
       parentSpanId: -1
       spanId: 0
@@ -169,6 +208,7 @@ segmentItems:
       - {key: traceID, value: not null}
       - {key: segmentID, value: not null}
       - {key: spanID, value: not null}
+      - {key: http.status_code, value: '200'}
       skipAnalysis: 'true'
       refs:
       - {parentEndpoint: /app, networkAddress: '127.0.0.1:8080', refType: CrossProcess,
@@ -191,6 +231,7 @@ segmentItems:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/callable'}
       - {key: http.method, value: GET}
       - {key: correlation, value: correlationValueTest}
+      - {key: http.status_code, value: '200'}
       refs:
       - {parentEndpoint: Thread/org.apache.skywalking.apm.toolkit.trace.CallableWrapper/call,
         networkAddress: 'localhost:8080', refType: CrossProcess, parentSpanId: 1,
@@ -212,6 +253,7 @@ segmentItems:
       tags:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/runnable'}
       - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
       skipAnalysis: 'true'
     - operationName: Thread/org.apache.skywalking.apm.toolkit.trace.RunnableWrapper/run
       parentSpanId: -1
@@ -243,6 +285,7 @@ segmentItems:
       tags:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/callable'}
       - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
       skipAnalysis: 'true'
     - operationName: Thread/org.apache.skywalking.apm.toolkit.trace.CallableWrapper/call
       parentSpanId: -1
@@ -275,6 +318,7 @@ segmentItems:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/runnable'}
       - {key: http.method, value: GET}
       - {key: correlation, value: correlationValueTest}
+      - {key: http.status_code, value: '200'}
       refs:
       - {parentEndpoint: Thread/org.apache.skywalking.apm.toolkit.trace.RunnableWrapper/run,
         networkAddress: 'localhost:8080', refType: CrossProcess, parentSpanId: 1,
@@ -296,6 +340,7 @@ segmentItems:
       tags:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/supplier'}
       - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
       skipAnalysis: 'true'
     - operationName: Thread/org.apache.skywalking.apm.toolkit.trace.SupplierWrapper/get
       parentSpanId: -1
@@ -328,16 +373,126 @@ segmentItems:
       - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/supplier'}
       - {key: http.method, value: GET}
       - {key: correlation, value: correlationValueTest}
+      - {key: http.status_code, value: '200'}
       refs:
       - {parentEndpoint: Thread/org.apache.skywalking.apm.toolkit.trace.SupplierWrapper/get,
         networkAddress: 'localhost:8080', refType: CrossProcess, parentSpanId: 1,
         parentTraceSegmentId: not null, parentServiceInstance: not null, parentService: apm-toolkit-trace-scenario,
         traceId: not null}
       skipAnalysis: 'true'
-
+  - segmentId: not null
+    spans:
+    - operationName: /apm-toolkit-trace-scenario/case/asyncVisit/consumer
+      parentSpanId: 0
+      spanId: 1
+      spanLayer: Http
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 2
+      isError: false
+      spanType: Exit
+      peer: localhost:8080
+      tags:
+      - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/consumer'}
+      - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
+      skipAnalysis: 'true'
+    - operationName: Thread/org.apache.skywalking.apm.toolkit.trace.ConsumerWrapper/accept
+      parentSpanId: -1
+      spanId: 0
+      spanLayer: Unknown
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 0
+      isError: false
+      spanType: Local
+      peer: ''
+      refs:
+      - {parentEndpoint: GET:/case/tool-kit, networkAddress: '', refType: CrossThread,
+        parentSpanId: 0, parentTraceSegmentId: not null, parentServiceInstance: not
+          null, parentService: apm-toolkit-trace-scenario, traceId: not null}
+      skipAnalysis: 'true'
+  - segmentId: not null
+    spans:
+    - operationName: GET:/case/asyncVisit/function
+      parentSpanId: -1
+      spanId: 0
+      spanLayer: Http
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 14
+      isError: false
+      spanType: Entry
+      peer: ''
+      tags:
+      - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/function'}
+      - {key: http.method, value: GET}
+      - {key: correlation, value: correlationValueTest}
+      - {key: http.status_code, value: '200'}
+      refs:
+      - {parentEndpoint: Thread/org.apache.skywalking.apm.toolkit.trace.FunctionWrapper/apply,
+        networkAddress: 'localhost:8080', refType: CrossProcess, parentSpanId: 1,
+        parentTraceSegmentId: not null, parentServiceInstance: not null, parentService: apm-toolkit-trace-scenario,
+        traceId: not null}
+      skipAnalysis: 'true'
+  - segmentId: not null
+    spans:
+    - operationName: /apm-toolkit-trace-scenario/case/asyncVisit/function
+      parentSpanId: 0
+      spanId: 1
+      spanLayer: Http
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 2
+      isError: false
+      spanType: Exit
+      peer: localhost:8080
+      tags:
+      - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/function'}
+      - {key: http.method, value: GET}
+      - {key: http.status_code, value: '200'}
+      skipAnalysis: 'true'
+    - operationName: Thread/org.apache.skywalking.apm.toolkit.trace.FunctionWrapper/apply
+      parentSpanId: -1
+      spanId: 0
+      spanLayer: Unknown
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 0
+      isError: false
+      spanType: Local
+      peer: ''
+      refs:
+      - {parentEndpoint: GET:/case/tool-kit, networkAddress: '', refType: CrossThread,
+        parentSpanId: 0, parentTraceSegmentId: not null, parentServiceInstance: not
+          null, parentService: apm-toolkit-trace-scenario, traceId: not null}
+      skipAnalysis: 'true'
+  - segmentId: not null
+    spans:
+    - operationName: GET:/case/asyncVisit/consumer
+      parentSpanId: -1
+      spanId: 0
+      spanLayer: Http
+      startTime: nq 0
+      endTime: nq 0
+      componentId: 14
+      isError: false
+      spanType: Entry
+      peer: ''
+      tags:
+      - {key: url, value: 'http://localhost:8080/apm-toolkit-trace-scenario/case/asyncVisit/consumer'}
+      - {key: http.method, value: GET}
+      - {key: correlation, value: correlationValueTest}
+      - {key: http.status_code, value: '200'}
+      refs:
+      - {parentEndpoint: Thread/org.apache.skywalking.apm.toolkit.trace.ConsumerWrapper/accept,
+        networkAddress: 'localhost:8080', refType: CrossProcess, parentSpanId: 1,
+        parentTraceSegmentId: not null, parentServiceInstance: not null, parentService: apm-toolkit-trace-scenario,
+        traceId: not null}
+      skipAnalysis: 'true'
 meterItems:
 - serviceName: apm-toolkit-trace-scenario
-  meterSize: 3
+  meterSize: ge 8
   meters:
     - meterId:
         name: test_counter
@@ -358,3 +513,33 @@ meterItems:
         - 1.0
         - 5.0
         - 10.0
+    - meterId:
+        name: thread_pool
+        tags:
+          - {name: metric_type, value: core_pool_size}
+          - {name: pool_name, value: tomcat_execute_pool}
+      singleValue: ge 1
+    - meterId:
+        name: thread_pool
+        tags:
+          - {name: metric_type, value: max_pool_size}
+          - {name: pool_name, value: tomcat_execute_pool}
+      singleValue: ge 1
+    - meterId:
+        name: thread_pool
+        tags:
+          - {name: metric_type, value: pool_size}
+          - {name: pool_name, value: tomcat_execute_pool}
+      singleValue: ge 0
+    - meterId:
+        name: thread_pool
+        tags:
+          - {name: metric_type, value: active_size}
+          - {name: pool_name, value: tomcat_execute_pool}
+      singleValue: ge 0
+    - meterId:
+        name: thread_pool
+        tags:
+          - {name: metric_type, value: queue_size}
+          - {name: pool_name, value: tomcat_execute_pool}
+      singleValue: ge 0

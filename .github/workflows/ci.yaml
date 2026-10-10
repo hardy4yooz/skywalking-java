@@ -20,9 +20,6 @@ on:
   pull_request:
   schedule:
     - cron: '0 18 * * *'  # TimeZone: UTC 0
-  push:
-    branches:
-      - test/ci/*
 
 concurrency:
   group: ci-it-${{ github.event.pull_request.number || github.ref }}
@@ -45,38 +42,41 @@ jobs:
   build:
     name: Java ${{ matrix.java-version }} / ${{ matrix.os }}
     runs-on: ${{ matrix.os }}-latest
-    timeout-minutes: 60
+    timeout-minutes: 90
     needs: [ license ]
     strategy:
       fail-fast: true
       matrix:
         os: [ ubuntu, macos, windows ]
-        java-version: [ 8 ]
+        java-version: [ 17 ]
         include:
           - os: ubuntu
-            java-version: 11
+            java-version: 21
+          - os: ubuntu
+            java-version: 25
     steps:
+      - if: matrix.os == 'windows'
+        name: Support longpaths
+        run: git config --system core.longpaths true
       - uses: actions/checkout@v2
         with:
           submodules: true
       - name: Cache local Maven repository
-        uses: actions/cache@v2
+        uses: actions/cache@v4
         with:
           path: ~/.m2/repository
           key: ${{ runner.os }}-maven-ci-${{ hashFiles('**/pom.xml') }}
           restore-keys: ${{ runner.os }}-maven-ci-
       - uses: actions/setup-java@v2
         with:
-          distribution: adopt
+          distribution: temurin
           java-version: ${{ matrix.java-version }}
       - name: Check Javaagent Plugin List
         run: tools/plugin/check-javaagent-plugin-list.sh
+      - name: Check Plugin Compiler Overrides
+        run: tools/plugin/check-compiler-overrides.sh
       - name: Install and Test
-        if: matrix.java-version == '8' && matrix.os != 'windows'
         run: ./mvnw -q --batch-mode clean verify install javadoc:javadoc
-      - name: Install and Test
-        if: matrix.java-version == '11' || matrix.os == 'windows'
-        run: ./mvnw -q --batch-mode clean verify install
 
   ci:
     name: CI

@@ -20,7 +20,7 @@
     <parent>
         <artifactId>spring-plugins</artifactId>
         <groupId>org.apache.skywalking</groupId>
-        <version>8.8.0-SNAPSHOT</version>
+        <version>9.9.0-SNAPSHOT</version>
     </parent>
     <modelVersion>4.0.0</modelVersion>
 
@@ -53,6 +53,20 @@
             <groupId>org.springframework</groupId>
             <artifactId>spring-web</artifactId>
             <version>5.2.4.RELEASE</version>
+            <scope>provided</scope>
+        </dependency>
+        <!--
+          The javax/jakarta servlet namespace split for request/response reads is handled by the
+          shared servlet-commons module (JDK-typed HttpRequestWrapper / HttpResponseWrapper).
+          javax.servlet-api is still required at compile time only: GetBeanInterceptor calls
+          spring-web's ServletRequestAttributes.getRequest(), whose return type resolves to
+          javax.servlet.http.HttpServletRequest against the javax-based spring-web here (the value
+          is stored as Object; the live jakarta/javax type is resolved at runtime by the wrappers).
+        -->
+        <dependency>
+            <groupId>org.apache.skywalking</groupId>
+            <artifactId>apm-servlet-commons</artifactId>
+            <version>${project.version}</version>
             <scope>provided</scope>
         </dependency>
         <dependency>

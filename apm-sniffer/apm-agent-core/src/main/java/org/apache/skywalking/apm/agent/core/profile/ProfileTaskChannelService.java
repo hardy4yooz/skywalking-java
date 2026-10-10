@@ -63,7 +63,6 @@ public class ProfileTaskChannelService implements BootService, Runnable, GRPCCha
     // gRPC stub
     private volatile ProfileTaskGrpc.ProfileTaskBlockingStub profileTaskBlockingStub;
 
-
     // segment snapshot sender
     private final BlockingQueue<TracingThreadSnapshot> snapshotQueue = new LinkedBlockingQueue<>(
         Config.Profile.SNAPSHOT_TRANSPORT_BUFFER_SIZE);
@@ -179,7 +178,7 @@ public class ProfileTaskChannelService implements BootService, Runnable, GRPCCha
      * add a new profiling snapshot, send to {@link #snapshotQueue}
      */
     public void addProfilingSnapshot(TracingThreadSnapshot snapshot) {
-        snapshotQueue.add(snapshot);
+        snapshotQueue.offer(snapshot);
     }
 
     /**

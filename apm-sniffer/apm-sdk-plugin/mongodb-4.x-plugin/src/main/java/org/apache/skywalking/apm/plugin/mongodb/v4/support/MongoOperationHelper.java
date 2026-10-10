@@ -22,22 +22,20 @@ import com.mongodb.internal.bulk.DeleteRequest;
 import com.mongodb.internal.bulk.InsertRequest;
 import com.mongodb.internal.bulk.UpdateRequest;
 import com.mongodb.internal.bulk.WriteRequest;
+import com.mongodb.internal.operation.AggregateOperation;
 import com.mongodb.internal.operation.CountOperation;
 import com.mongodb.internal.operation.CreateCollectionOperation;
 import com.mongodb.internal.operation.CreateIndexesOperation;
 import com.mongodb.internal.operation.CreateViewOperation;
-import com.mongodb.internal.operation.DeleteOperation;
 import com.mongodb.internal.operation.DistinctOperation;
 import com.mongodb.internal.operation.FindAndDeleteOperation;
 import com.mongodb.internal.operation.FindAndReplaceOperation;
 import com.mongodb.internal.operation.FindAndUpdateOperation;
 import com.mongodb.internal.operation.FindOperation;
-import com.mongodb.internal.operation.InsertOperation;
 import com.mongodb.internal.operation.ListCollectionsOperation;
 import com.mongodb.internal.operation.MapReduceToCollectionOperation;
 import com.mongodb.internal.operation.MapReduceWithInlineResultsOperation;
 import com.mongodb.internal.operation.MixedBulkWriteOperation;
-import com.mongodb.internal.operation.UpdateOperation;
 import org.bson.BsonDocument;
 
 import java.util.List;
@@ -47,6 +45,21 @@ import java.util.List;
     "Duplicates"
 })
 public class MongoOperationHelper {
+
+    // InsertOperation, DeleteOperation, UpdateOperation were removed in MongoDB driver 4.9.
+    // Use class existence check to determine which extraction path to use.
+    private static final boolean HAS_LEGACY_WRITE_OPERATIONS;
+
+    static {
+        boolean hasLegacy;
+        try {
+            Class.forName("com.mongodb.internal.operation.InsertOperation");
+            hasLegacy = true;
+        } catch (ClassNotFoundException e) {
+            hasLegacy = false;
+        }
+        HAS_LEGACY_WRITE_OPERATIONS = hasLegacy;
+    }
 
     private MongoOperationHelper() {
 
@@ -68,22 +81,25 @@ public class MongoOperationHelper {
         } else if (obj instanceof FindOperation) {
             BsonDocument filter = ((FindOperation) obj).getFilter();
             return limitFilter(filter.toString());
-        }  else if (obj instanceof ListCollectionsOperation) {
+        } else if (obj instanceof ListCollectionsOperation) {
             BsonDocument filter = ((ListCollectionsOperation) obj).getFilter();
             return limitFilter(filter.toString());
         } else if (obj instanceof MapReduceWithInlineResultsOperation) {
             BsonDocument filter = ((MapReduceWithInlineResultsOperation) obj).getFilter();
             return limitFilter(filter.toString());
-        } else if (obj instanceof DeleteOperation) {
-            List<DeleteRequest> writeRequestList = ((DeleteOperation) obj).getDeleteRequests();
-            return getFilter(writeRequestList);
-        } else if (obj instanceof InsertOperation) {
-            List<InsertRequest> writeRequestList = ((InsertOperation) obj).getInsertRequests();
-            return getFilter(writeRequestList);
-        } else if (obj instanceof UpdateOperation) {
-            List<UpdateRequest> writeRequestList = ((UpdateOperation) obj).getUpdateRequests();
-            return getFilter(writeRequestList);
-        } else if (obj instanceof CreateCollectionOperation) {
+        } else if (HAS_LEGACY_WRITE_OPERATIONS) {
+            String result = LegacyOperationHelper.getTraceParam(obj);
+            if (result != null) {
+                return result;
+            }
+            return getCommonTraceParam(obj);
+        } else {
+            return getCommonTraceParam(obj);
+        }
+    }
+
+    private static String getCommonTraceParam(Object obj) {
+        if (obj instanceof CreateCollectionOperation) {
             String filter = ((CreateCollectionOperation) obj).getCollectionName();
             return limitFilter(filter);
         } else if (obj instanceof CreateIndexesOperation) {
@@ -101,6 +117,9 @@ public class MongoOperationHelper {
         } else if (obj instanceof FindAndUpdateOperation) {
             BsonDocument filter = ((FindAndUpdateOperation) obj).getFilter();
             return limitFilter(filter.toString());
+        } else if (obj instanceof AggregateOperation) {
+            List<BsonDocument> pipelines = ((AggregateOperation) obj).getPipeline();
+            return getPipelines(pipelines);
         } else if (obj instanceof MapReduceToCollectionOperation) {
             BsonDocument filter = ((MapReduceToCollectionOperation) obj).getFilter();
             return limitFilter(filter.toString());
@@ -112,7 +131,19 @@ public class MongoOperationHelper {
         }
     }
 
-    private static String getFilter(List<? extends WriteRequest> writeRequestList) {
+    private static String getPipelines(List<BsonDocument> pipelines) {
+        StringBuilder params = new StringBuilder();
+        for (BsonDocument pipeline : pipelines) {
+            params.append(pipeline.toString()).append(",");
+            final int filterLengthLimit = MongoPluginConfig.Plugin.MongoDB.FILTER_LENGTH_LIMIT;
+            if (filterLengthLimit > 0 && params.length() > filterLengthLimit) {
+                return params.substring(0, filterLengthLimit) + "...";
+            }
+        }
+        return params.toString();
+    }
+
+    static String getFilter(List<? extends WriteRequest> writeRequestList) {
         StringBuilder params = new StringBuilder();
         for (WriteRequest request : writeRequestList) {
             if (request instanceof InsertRequest) {

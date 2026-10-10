@@ -19,11 +19,16 @@ package org.apache.skywalking.apm.plugin.asf.dubbo.patch;
 
 import net.bytebuddy.description.method.MethodDescription;
 import net.bytebuddy.matcher.ElementMatcher;
+import org.apache.skywalking.apm.agent.core.plugin.WitnessMethod;
 import org.apache.skywalking.apm.agent.core.plugin.interceptor.StaticMethodsInterceptPoint;
 import org.apache.skywalking.apm.agent.core.plugin.interceptor.enhance.ClassStaticMethodsEnhancePluginDefine;
 import org.apache.skywalking.apm.agent.core.plugin.match.ClassMatch;
 
+import java.util.Collections;
+import java.util.List;
+
 import static net.bytebuddy.matcher.ElementMatchers.named;
+import static net.bytebuddy.matcher.ElementMatchers.returns;
 import static org.apache.skywalking.apm.agent.core.plugin.match.NameMatch.byName;
 
 /**
@@ -35,6 +40,11 @@ import static org.apache.skywalking.apm.agent.core.plugin.match.NameMatch.byName
  * to ensure the correct compilation of the code.
  */
 public class WrapperInstrumentation extends ClassStaticMethodsEnhancePluginDefine {
+
+    private static final String CONTEXT_TYPE_NAME = "org.apache.dubbo.rpc.RpcContext";
+
+    private static final String GET_SERVER_CONTEXT_METHOD_NAME = "getServerContext";
+
     @Override
     public StaticMethodsInterceptPoint[] getStaticMethodsInterceptPoints() {
         return new StaticMethodsInterceptPoint[] {
@@ -61,4 +71,14 @@ public class WrapperInstrumentation extends ClassStaticMethodsEnhancePluginDefin
     protected ClassMatch enhanceClass() {
         return byName("org.apache.dubbo.common.bytecode.Wrapper");
     }
+
+    @Override
+    protected List<WitnessMethod> witnessMethods() {
+        return Collections.singletonList(new WitnessMethod(
+            CONTEXT_TYPE_NAME,
+            named(GET_SERVER_CONTEXT_METHOD_NAME).and(
+                returns(named(CONTEXT_TYPE_NAME)))
+        ));
+    }
+
 }

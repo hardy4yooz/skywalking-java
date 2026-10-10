@@ -133,4 +133,15 @@ public interface AbstractTracerContext {
      * Get current correlation context
      */
     CorrelationContext getCorrelationContext();
+
+    /**
+     * Get current primary endpoint name
+     */
+    String getPrimaryEndpointName();
+
+    /**
+     *  Change the current context to be in ignoring status.
+     */
+    AbstractTracerContext forceIgnoring();
+
 }

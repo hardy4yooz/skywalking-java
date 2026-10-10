@@ -18,6 +18,7 @@
 
 package org.apache.skywalking.apm.plugin.spring.mvc.commons.interceptor;
 
+import java.lang.reflect.Method;
 import org.apache.skywalking.apm.agent.core.context.CarrierItem;
 import org.apache.skywalking.apm.agent.core.context.ContextCarrier;
 import org.apache.skywalking.apm.agent.core.context.ContextManager;
@@ -25,12 +26,18 @@ import org.apache.skywalking.apm.agent.core.context.RuntimeContext;
 import org.apache.skywalking.apm.agent.core.context.tag.Tags;
 import org.apache.skywalking.apm.agent.core.context.trace.AbstractSpan;
 import org.apache.skywalking.apm.agent.core.context.trace.SpanLayer;
+import org.apache.skywalking.apm.agent.core.logging.api.ILog;
+import org.apache.skywalking.apm.agent.core.logging.api.LogManager;
 import org.apache.skywalking.apm.agent.core.plugin.interceptor.enhance.EnhancedInstance;
 import org.apache.skywalking.apm.agent.core.plugin.interceptor.enhance.InstanceMethodsAroundInterceptor;
 import org.apache.skywalking.apm.agent.core.plugin.interceptor.enhance.MethodInterceptResult;
 import org.apache.skywalking.apm.agent.core.util.CollectionUtil;
 import org.apache.skywalking.apm.agent.core.util.MethodUtil;
 import org.apache.skywalking.apm.network.trace.component.ComponentsDefine;
+import org.apache.skywalking.apm.plugin.servlet.HttpRequestWrapper;
+import org.apache.skywalking.apm.plugin.servlet.HttpRequestWrappers;
+import org.apache.skywalking.apm.plugin.servlet.HttpResponseWrapper;
+import org.apache.skywalking.apm.plugin.servlet.HttpResponseWrappers;
 import org.apache.skywalking.apm.plugin.spring.mvc.commons.EnhanceRequireObjectCache;
 import org.apache.skywalking.apm.plugin.spring.mvc.commons.RequestUtil;
 import org.apache.skywalking.apm.plugin.spring.mvc.commons.SpringMVCPluginConfig;
@@ -38,10 +45,6 @@ import org.apache.skywalking.apm.plugin.spring.mvc.commons.exception.IllegalMeth
 import org.apache.skywalking.apm.plugin.spring.mvc.commons.exception.ServletResponseNotFoundException;
 import org.springframework.http.server.reactive.ServerHttpRequest;
 import org.springframework.http.server.reactive.ServerHttpResponse;
-
-import javax.servlet.http.HttpServletRequest;
-import javax.servlet.http.HttpServletResponse;
-import java.lang.reflect.Method;
 
 import static org.apache.skywalking.apm.plugin.spring.mvc.commons.Constants.CONTROLLER_METHOD_STACK_DEPTH;
 import static org.apache.skywalking.apm.plugin.spring.mvc.commons.Constants.FORWARD_REQUEST_FLAG;
@@ -53,23 +56,7 @@ import static org.apache.skywalking.apm.plugin.spring.mvc.commons.Constants.RESP
  * the abstract method interceptor
  */
 public abstract class AbstractMethodInterceptor implements InstanceMethodsAroundInterceptor {
-
-    private static boolean IS_SERVLET_GET_STATUS_METHOD_EXIST;
-    private static final String SERVLET_RESPONSE_CLASS = "javax.servlet.http.HttpServletResponse";
-    private static final String GET_STATUS_METHOD = "getStatus";
-
-    private static boolean IN_SERVLET_CONTAINER;
-
-    static {
-        IS_SERVLET_GET_STATUS_METHOD_EXIST = MethodUtil.isMethodExist(
-                AbstractMethodInterceptor.class.getClassLoader(), SERVLET_RESPONSE_CLASS, GET_STATUS_METHOD);
-        try {
-            Class.forName(SERVLET_RESPONSE_CLASS, true, AbstractMethodInterceptor.class.getClassLoader());
-            IN_SERVLET_CONTAINER = true;
-        } catch (Exception ignore) {
-            IN_SERVLET_CONTAINER = false;
-        }
-    }
+    private static final ILog LOGGER = LogManager.getLogger(AbstractMethodInterceptor.class);
 
     public abstract String getRequestURL(Method method);
 
@@ -94,29 +81,10 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
             if (stackDepth == null) {
                 final ContextCarrier contextCarrier = new ContextCarrier();
 
-                if (IN_SERVLET_CONTAINER && HttpServletRequest.class.isAssignableFrom(request.getClass())) {
-                    final HttpServletRequest httpServletRequest = (HttpServletRequest) request;
-                    CarrierItem next = contextCarrier.items();
-                    while (next.hasNext()) {
-                        next = next.next();
-                        next.setHeadValue(httpServletRequest.getHeader(next.getHeadKey()));
-                    }
+                final HttpRequestWrapper httpServletRequest = HttpRequestWrappers.wrap(request);
+                if (httpServletRequest != null) {
+                    handleBeforeMethod(objInst, method, httpServletRequest, contextCarrier);
 
-                    String operationName = this.buildOperationName(method, httpServletRequest.getMethod(),
-                                                                   (EnhanceRequireObjectCache) objInst.getSkyWalkingDynamicField());
-                    AbstractSpan span = ContextManager.createEntrySpan(operationName, contextCarrier);
-                    Tags.URL.set(span, httpServletRequest.getRequestURL().toString());
-                    Tags.HTTP.METHOD.set(span, httpServletRequest.getMethod());
-                    span.setComponent(ComponentsDefine.SPRING_MVC_ANNOTATION);
-                    SpanLayer.asHttp(span);
-
-                    if (SpringMVCPluginConfig.Plugin.SpringMVC.COLLECT_HTTP_PARAMS) {
-                        RequestUtil.collectHttpParam(httpServletRequest, span);
-                    }
-
-                    if (!CollectionUtil.isEmpty(SpringMVCPluginConfig.Plugin.Http.INCLUDE_HTTP_HEADERS)) {
-                        RequestUtil.collectHttpHeaders(httpServletRequest, span);
-                    }
                 } else if (ServerHttpRequest.class.isAssignableFrom(request.getClass())) {
                     final ServerHttpRequest serverHttpRequest = (ServerHttpRequest) request;
                     CarrierItem next = contextCarrier.items();
@@ -125,11 +93,13 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
                         next.setHeadValue(serverHttpRequest.getHeaders().getFirst(next.getHeadKey()));
                     }
 
-                    String operationName = this.buildOperationName(method, serverHttpRequest.getMethodValue(),
-                                                                   (EnhanceRequireObjectCache) objInst.getSkyWalkingDynamicField());
+                    String operationName = this.buildOperationName(
+                        method, serverHttpRequest.getMethod().name(),
+                        (EnhanceRequireObjectCache) objInst.getSkyWalkingDynamicField()
+                    );
                     AbstractSpan span = ContextManager.createEntrySpan(operationName, contextCarrier);
                     Tags.URL.set(span, serverHttpRequest.getURI().toString());
-                    Tags.HTTP.METHOD.set(span, serverHttpRequest.getMethodValue());
+                    Tags.HTTP.METHOD.set(span, serverHttpRequest.getMethod().name());
                     span.setComponent(ComponentsDefine.SPRING_MVC_ANNOTATION);
                     SpanLayer.asHttp(span);
 
@@ -152,6 +122,31 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
             }
 
             stackDepth.increment();
+        }
+    }
+
+    private void handleBeforeMethod(EnhancedInstance objInst, Method method,
+                                    HttpRequestWrapper httpServletRequest, ContextCarrier contextCarrier) {
+        CarrierItem next = contextCarrier.items();
+        while (next.hasNext()) {
+            next = next.next();
+            next.setHeadValue(httpServletRequest.getHeader(next.getHeadKey()));
+        }
+
+        String operationName = this.buildOperationName(
+            method, httpServletRequest.getMethod(), (EnhanceRequireObjectCache) objInst.getSkyWalkingDynamicField());
+        AbstractSpan span = ContextManager.createEntrySpan(operationName, contextCarrier);
+        Tags.URL.set(span, httpServletRequest.getRequestURL().toString());
+        Tags.HTTP.METHOD.set(span, httpServletRequest.getMethod());
+        span.setComponent(ComponentsDefine.SPRING_MVC_ANNOTATION);
+        SpanLayer.asHttp(span);
+
+        if (SpringMVCPluginConfig.Plugin.SpringMVC.COLLECT_HTTP_PARAMS) {
+            RequestUtil.collectHttpParam(httpServletRequest, span);
+        }
+
+        if (!CollectionUtil.isEmpty(SpringMVCPluginConfig.Plugin.Http.INCLUDE_HTTP_HEADERS)) {
+            RequestUtil.collectHttpHeaders(httpServletRequest, span);
         }
     }
 
@@ -189,21 +184,21 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
 
                     Integer statusCode = null;
 
-                    if (IS_SERVLET_GET_STATUS_METHOD_EXIST && HttpServletResponse.class.isAssignableFrom(response.getClass())) {
-                        statusCode = ((HttpServletResponse) response).getStatus();
+                    final HttpResponseWrapper httpServletResponse = HttpResponseWrappers.wrap(response);
+                    if (httpServletResponse != null) {
+                        statusCode = httpServletResponse.getStatus();
                     } else if (ServerHttpResponse.class.isAssignableFrom(response.getClass())) {
-                        if (IS_SERVLET_GET_STATUS_METHOD_EXIST) {
-                            statusCode = ((ServerHttpResponse) response).getRawStatusCode();
-                        }
                         Object context = runtimeContext.get(REACTIVE_ASYNC_SPAN_IN_RUNTIME_CONTEXT);
                         if (context != null) {
                             ((AbstractSpan[]) context)[0] = span.prepareForAsync();
                         }
                     }
 
-                    if (statusCode != null && statusCode >= 400) {
-                        span.errorOccurred();
+                    if (statusCode != null) {
                         Tags.HTTP_RESPONSE_STATUS_CODE.set(span, statusCode);
+                        if (statusCode >= 400) {
+                            span.errorOccurred();
+                        }
                     }
 
                     runtimeContext.remove(REACTIVE_ASYNC_SPAN_IN_RUNTIME_CONTEXT);
@@ -214,8 +209,9 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
 
                 // Active HTTP parameter collection automatically in the profiling context.
                 if (!SpringMVCPluginConfig.Plugin.SpringMVC.COLLECT_HTTP_PARAMS && span.isProfiling()) {
-                    if (HttpServletRequest.class.isAssignableFrom(request.getClass())) {
-                        RequestUtil.collectHttpParam((HttpServletRequest) request, span);
+                    final HttpRequestWrapper httpServletRequest = HttpRequestWrappers.wrap(request);
+                    if (httpServletRequest != null) {
+                        RequestUtil.collectHttpParam(httpServletRequest, span);
                     } else if (ServerHttpRequest.class.isAssignableFrom(request.getClass())) {
                         RequestUtil.collectHttpParam((ServerHttpRequest) request, span);
                     }
@@ -260,7 +256,7 @@ public abstract class AbstractMethodInterceptor implements InstanceMethodsAround
                 pathMappingCache.addPathMapping(method, requestURL);
                 requestURL = pathMappingCache.findPathMapping(method);
             }
-            operationName =  String.join(":", httpMethod, requestURL);
+            operationName = String.join(":", httpMethod, requestURL);
         }
 
         return operationName;

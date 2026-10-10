@@ -196,7 +196,7 @@ public class ComponentsDefine {
     public static final OfficialComponent DOLPHIN_SCHEDULER = new OfficialComponent(106, "dolphinscheduler");
 
     public static final OfficialComponent JSON_RPC = new OfficialComponent(107, "JsonRpc");
-  
+
     public static final OfficialComponent SEATA = new OfficialComponent(108, "Seata");
 
     public static final OfficialComponent MYBATIS = new OfficialComponent(109, "MyBatis");
@@ -204,7 +204,7 @@ public class ComponentsDefine {
     public static final OfficialComponent NEO4J = new OfficialComponent(112, "Neo4j");
 
     public static final OfficialComponent SENTINEL = new OfficialComponent(113, "Sentinel");
-  
+
     public static final OfficialComponent GUAVA_CACHE = new OfficialComponent(114, "GuavaCache");
 
     public static final OfficialComponent ALIBABA_DRUID = new OfficialComponent(115, "AlibabaDruid");
@@ -214,5 +214,87 @@ public class ComponentsDefine {
     public static final OfficialComponent FASTJSON = new OfficialComponent(117, "Fastjson");
 
     public static final OfficialComponent JACKSON = new OfficialComponent(118, "Jackson");
+
+    public static final OfficialComponent CLICKHOUSE_JDBC_DRIVER = new OfficialComponent(119, "ClickHouse-jdbc-driver");
+
+    public static final OfficialComponent APACHE_KYLIN_JDBC_DRIVER = new OfficialComponent(121, "apache-kylin-jdbc-driver");
+
+    public static final OfficialComponent GUAVA_EVENT_BUS = new OfficialComponent(123, "GuavaEventBus");
+
+    public static final OfficialComponent APACHE_SHENYU = new OfficialComponent(127, "Apache-ShenYu");
+
+    public static final OfficialComponent HUTOOL = new OfficialComponent(128, "Hutool");
+
+    public static final OfficialComponent MICRONAUT = new OfficialComponent(131, "Micronaut");
+
+    public static final OfficialComponent NATS = new OfficialComponent(132, "Nats");
+
+    public static final OfficialComponent IMPALA_JDBC_DRIVER = new OfficialComponent(133, "Impala-jdbc-driver");
+
+    public static final OfficialComponent MICROMETER = new OfficialComponent(141, "Micrometer");
+
+    public static final OfficialComponent JERSEY = new OfficialComponent(146, "Jersey");
+
+    public static final OfficialComponent GRIZZLY = new OfficialComponent(147, "Grizzly");
+
+    public static final OfficialComponent WEBSPHERE = new OfficialComponent(148, "WebSphere");
+
+    public static final OfficialComponent AEROSPIKE = new OfficialComponent(149, "Aerospike");
+
+    public static final OfficialComponent NACOS = new OfficialComponent(150, "Nacos");
+
+    public static final OfficialComponent NETTY_HTTP = new OfficialComponent(151, "Netty-http");
+
+    public static final OfficialComponent C3P0 = new OfficialComponent(152, "c3p0");
+
+    public static final OfficialComponent DERBY_JDBC_DRIVER = new OfficialComponent(153, "Derby-jdbc-driver");
+
+    public static final OfficialComponent SQLITE_JDBC_DRIVER = new OfficialComponent(154, "Sqlite-jdbc-driver");
+
+    public static final OfficialComponent DB2_JDBC_DRIVER = new OfficialComponent(155, "Db2-jdbc-driver");
+
+    public static final OfficialComponent SYBASE_JDBC_DRIVER = new OfficialComponent(156, "Sybase-jdbc-driver");
+
+    public static final OfficialComponent OCEANBASE_JDBC_DRIVER = new OfficialComponent(157, "OceanBase-jdbc-driver");
+
+    public static final OfficialComponent SOLON_MVC = new OfficialComponent(158, "SolonMVC");
+
+    public static final OfficialComponent CAFFEINE = new OfficialComponent(160, "Caffeine");
+
+    public static final OfficialComponent THREAD_PER_TASK_EXECUTOR = new OfficialComponent(161, "ThreadPerTask-executor");
+
+    public static final OfficialComponent DMDB_JDBC_DRIVER = new OfficialComponent(163, "Dmdb-jdbc-driver");
+
+    public static final OfficialComponent SPRING_AI_UNKNOWN = new OfficialComponent(164, "spring-ai-unknown");
+
+    public static final OfficialComponent SPRING_AI_ANTHROPIC = new OfficialComponent(165, "spring-ai-anthropic");
+
+    public static final OfficialComponent SPRING_AI_BEDROCK = new OfficialComponent(166, "spring-ai-aws-bedrock");
+
+    public static final OfficialComponent SPRING_AI_AZURE_OPENAI = new OfficialComponent(167, "spring-ai-azure-openai");
+
+    public static final OfficialComponent SPRING_AI_COHERE = new OfficialComponent(168, "spring-ai-cohere");
+
+    public static final OfficialComponent SPRING_AI_DEEPSEEK = new OfficialComponent(169, "spring-ai-deepseek");
+
+    public static final OfficialComponent SPRING_AI_GOOGLE_GENAI = new OfficialComponent(170, "spring-ai-gcp-genai");
+
+    public static final OfficialComponent SPRING_AI_VERTEXAI = new OfficialComponent(171, "spring-ai-gcp-vertex-ai");
+
+    public static final OfficialComponent SPRING_AI_MISTRAL_AI = new OfficialComponent(172, "spring-ai-mistral-ai");
+
+    public static final OfficialComponent SPRING_AI_OPENAI = new OfficialComponent(173, "spring-ai-openai");
+
+    public static final OfficialComponent SPRING_AI_HUGGINGFACE = new OfficialComponent(174, "spring-ai-huggingface");
+
+    public static final OfficialComponent SPRING_AI_MINIMAX = new OfficialComponent(175, "spring-ai-minimax");
+
+    public static final OfficialComponent SPRING_AI_OLLAMA = new OfficialComponent(176, "spring-ai-ollama");
+
+    public static final OfficialComponent SPRING_AI_ZHIPU_AI = new OfficialComponent(177, "spring-ai-zhipu-ai");
+
+    public static final OfficialComponent SPRING_AI = new OfficialComponent(178, "spring-ai");
+
+    public static final OfficialComponent SPRING_LDAP = new OfficialComponent(179, "spring-ldap");
 
 }

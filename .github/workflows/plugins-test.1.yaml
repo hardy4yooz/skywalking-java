@@ -27,9 +27,6 @@ on:
       - 'test/plugin/**'
       - '**/pom.xml'
       - '!**.md'
-  push:
-    branches:
-      - test/ci/*
 
 concurrency:
   group: plugins-1-${{ github.event.pull_request.number || github.ref }}
@@ -44,6 +41,21 @@ jobs:
       - uses: actions/checkout@v2
         with:
           submodules: true
+      - name: Disable containerd image store
+        run: |
+          DAEMON_JSON="/etc/docker/daemon.json"
+          if [ -f "$DAEMON_JSON" ]; then
+            sudo jq '. + {"features": {"containerd-snapshotter": false}}' "$DAEMON_JSON" \
+              | sudo tee "${DAEMON_JSON}.tmp" > /dev/null
+            sudo mv "${DAEMON_JSON}.tmp" "$DAEMON_JSON"
+          else
+            echo '{"features": {"containerd-snapshotter": false}}' \
+              | sudo tee "$DAEMON_JSON" > /dev/null
+          fi
+          sudo systemctl restart docker
+          docker version
+          docker info
+          echo "DOCKER_API_VERSION=$(docker version --format '{{.Server.APIVersion}}')" >> "$GITHUB_ENV"
       - name: Build
         uses: ./.github/actions/build
 
@@ -60,29 +72,40 @@ jobs:
           - httpclient-3.x-scenario
           - httpclient-4.3.x-scenario
           - httpclient-5.x-scenario
+          - hutool-http-5.x-scenario
           - hystrix-scenario
           - sentinel-scenario
           - influxdb-scenario
           - jdk-http-scenario
           - jdk-threading-scenario
-          - jedis-scenario
+          - jedis-2.x-scenario
+          - jedis-3.1.x-plus-scenario
+          - jedis-4.x-scenario
+          - jedis-3.3.x-plus-scenario
+          - jedis-2.x-3.x-cluster-scenario
           - jetty-scenario
           - kafka-scenario
           - kotlin-coroutine-scenario
           - lettuce-scenario
+          - lettuce-6.5.x-scenario
+          - lettuce-webflux-5x-scenario
           - mongodb-3.x-scenario
           - mongodb-4.x-scenario
+          - mongodb-5.x-scenario
           - netty-socketio-scenario
           - postgresql-above9.4.1207-scenario
           - mssql-jtds-scenario
           - mssql-jdbc-scenario
           - mybatis-3.x-scenario
+          - resteasy-4.x-scenario
+          - netty-http-4.1.x-scenario
     steps:
       - uses: actions/checkout@v2
         with:
           submodules: true
-      - uses: actions/setup-java@v1
+      - uses: actions/setup-java@v2
         with:
+          distribution: temurin
           java-version: 8
       - name: Run Plugin Test
         uses: ./.github/actions/run

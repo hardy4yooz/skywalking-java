@@ -18,6 +18,8 @@
 
 package org.apache.skywalking.apm.plugin.jetty.v9.client;
 
+import static org.hamcrest.CoreMatchers.is;
+import static org.junit.Assert.assertThat;
 import java.net.URI;
 import java.util.List;
 import org.apache.skywalking.apm.agent.core.context.trace.AbstractTracingSpan;
@@ -32,6 +34,7 @@ import org.apache.skywalking.apm.agent.test.tools.SegmentStoragePoint;
 import org.apache.skywalking.apm.agent.test.tools.SpanAssert;
 import org.apache.skywalking.apm.agent.test.tools.TracingSegmentRunner;
 import org.eclipse.jetty.client.HttpClient;
+import org.eclipse.jetty.client.HttpConversation;
 import org.eclipse.jetty.client.HttpRequest;
 import org.junit.Assert;
 import org.junit.Before;
@@ -39,20 +42,19 @@ import org.junit.Rule;
 import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.mockito.Mock;
-import org.powermock.modules.junit4.PowerMockRunner;
-import org.powermock.modules.junit4.PowerMockRunnerDelegate;
+import org.mockito.junit.MockitoJUnit;
+import org.mockito.junit.MockitoRule;
 
-import static org.hamcrest.CoreMatchers.is;
-import static org.junit.Assert.assertThat;
-
-@RunWith(PowerMockRunner.class)
-@PowerMockRunnerDelegate(TracingSegmentRunner.class)
+@RunWith(TracingSegmentRunner.class)
 public class SyncHttpRequestSendInterceptorTest {
 
     @SegmentStoragePoint
     private SegmentStorage segmentStorage;
     @Rule
     public AgentServiceRule serviceRule = new AgentServiceRule();
+    @Rule
+    public MockitoRule rule = MockitoJUnit.rule();
+
     @Mock
     private HttpClient httpClient;
     @Mock
@@ -66,7 +68,7 @@ public class SyncHttpRequestSendInterceptorTest {
 
     @Before
     public void setUp() throws Exception {
-        enhancedInstance = new MockHttpRequest(httpClient, uri);
+        enhancedInstance = new MockHttpRequest(httpClient, new HttpConversation(), uri);
         allArguments = new Object[] {
             "OperationKey",
             "OperationValue"
@@ -122,8 +124,8 @@ public class SyncHttpRequestSendInterceptorTest {
     }
 
     private class MockHttpRequest extends HttpRequest implements EnhancedInstance {
-        public MockHttpRequest(HttpClient httpClient, URI uri) {
-            super(httpClient, uri);
+        public MockHttpRequest(HttpClient client, HttpConversation conversation, URI uri) {
+            super(httpClient, conversation, uri);
         }
 
         @Override

@@ -35,4 +35,5 @@ public class SerialGCModule extends GCModule {
     protected String getNewGCName() {
         return "Copy";
     }
+
 }

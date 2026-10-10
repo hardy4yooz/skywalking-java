@@ -46,6 +46,8 @@ public class ArgumentTypeNameMatch implements ElementMatcher<MethodDescription> 
      * @param argumentTypeName target argument type
      */
     private ArgumentTypeNameMatch(int index, String argumentTypeName) {
+        ArrayTypeNameChecker.check(argumentTypeName);
+
         this.index = index;
         this.argumentTypeName = argumentTypeName;
     }
@@ -64,6 +66,18 @@ public class ArgumentTypeNameMatch implements ElementMatcher<MethodDescription> 
         }
 
         return false;
+    }
+
+    /**
+     * To ensure that the hashCode for recreating the XxxInterceptPoint instance is the same as the previous instance,
+     * each ElementMatcher implementation class needs to implement toString() method.
+     */
+    @Override
+    public String toString() {
+        return "ArgumentTypeNameMatch{" +
+                "index=" + index +
+                ", argumentTypeName='" + argumentTypeName + '\'' +
+                '}';
     }
 
     /**
