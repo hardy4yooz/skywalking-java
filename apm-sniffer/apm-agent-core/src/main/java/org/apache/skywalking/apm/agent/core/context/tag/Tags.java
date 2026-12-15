@@ -236,9 +236,10 @@ public final class Tags {
     public static final StringTag GEN_AI_RESPONSE_FINISH_REASONS = new StringTag(39, "gen_ai.response.finish_reasons");
 
     /**
-     * GEN_AI_STREAM_TTFR represents the time to first response (TTFR) for streaming operations.
+     * GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK represents the time from the start of the call to the first chunk of a
+     * streaming response, in seconds.
      */
-    public static final StringTag GEN_AI_SERVER_TIME_TO_FIRST_TOKEN = new StringTag(40, "gen_ai.server.time_to_first_token");
+    public static final StringTag GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK = new StringTag(40, "gen_ai.response.time_to_first_chunk");
 
     /**
      * GEN_AI_INPUT_MESSAGES represents the chat history provided to the model as an input.
@@ -264,6 +265,21 @@ public final class Tags {
      * GEN_AI_RETRIEVAL_QUERY_TEXT represents the query text used for retrieval.
      */
     public static final StringTag GEN_AI_RETRIEVAL_QUERY_TEXT = new StringTag(45, "gen_ai.retrieval.query.text");
+
+    /**
+     * GEN_AI_REQUEST_MAX_TOKENS represents the maximum number of tokens the model generates for a request.
+     */
+    public static final StringTag GEN_AI_REQUEST_MAX_TOKENS = new StringTag(46, "gen_ai.request.max_tokens");
+
+    /**
+     * GEN_AI_REQUEST_FREQUENCY_PENALTY represents the frequency penalty setting for the GenAI request.
+     */
+    public static final StringTag GEN_AI_REQUEST_FREQUENCY_PENALTY = new StringTag(47, "gen_ai.request.frequency_penalty");
+
+    /**
+     * GEN_AI_REQUEST_PRESENCE_PENALTY represents the presence penalty setting for the GenAI request.
+     */
+    public static final StringTag GEN_AI_REQUEST_PRESENCE_PENALTY = new StringTag(48, "gen_ai.request.presence_penalty");
 
     /**
      * Creates a {@code StringTag} with the given key and cache it, if it's created before, simply return it without

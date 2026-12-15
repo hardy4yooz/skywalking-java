@@ -71,10 +71,27 @@ public class ChatModelStreamInterceptor implements InstanceMethodsAroundIntercep
             return;
         }
 
-        Tags.GEN_AI_REQUEST_MODEL.set(span, chatOptions.getModel());
-        Tags.GEN_AI_TEMPERATURE.set(span, String.valueOf(chatOptions.getTemperature()));
-        Tags.GEN_AI_TOP_K.set(span, String.valueOf(chatOptions.getTopK()));
-        Tags.GEN_AI_TOP_P.set(span, String.valueOf(chatOptions.getTopP()));
+        if (chatOptions.getModel() != null) {
+            Tags.GEN_AI_REQUEST_MODEL.set(span, chatOptions.getModel());
+        }
+        if (chatOptions.getTemperature() != null) {
+            Tags.GEN_AI_TEMPERATURE.set(span, String.valueOf(chatOptions.getTemperature()));
+        }
+        if (chatOptions.getTopK() != null) {
+            Tags.GEN_AI_TOP_K.set(span, String.valueOf(chatOptions.getTopK()));
+        }
+        if (chatOptions.getTopP() != null) {
+            Tags.GEN_AI_TOP_P.set(span, String.valueOf(chatOptions.getTopP()));
+        }
+        if (chatOptions.getMaxTokens() != null) {
+            Tags.GEN_AI_REQUEST_MAX_TOKENS.set(span, String.valueOf(chatOptions.getMaxTokens()));
+        }
+        if (chatOptions.getFrequencyPenalty() != null) {
+            Tags.GEN_AI_REQUEST_FREQUENCY_PENALTY.set(span, String.valueOf(chatOptions.getFrequencyPenalty()));
+        }
+        if (chatOptions.getPresencePenalty() != null) {
+            Tags.GEN_AI_REQUEST_PRESENCE_PENALTY.set(span, String.valueOf(chatOptions.getPresencePenalty()));
+        }
     }
 
     @Override
@@ -161,7 +178,8 @@ public class ChatModelStreamInterceptor implements InstanceMethodsAroundIntercep
             return;
         }
         if (state.firstResponseReceived.compareAndSet(false, true)) {
-            Tags.GEN_AI_SERVER_TIME_TO_FIRST_TOKEN.set(span, String.valueOf(System.currentTimeMillis() - state.startTime));
+            Tags.GEN_AI_RESPONSE_TIME_TO_FIRST_CHUNK.set(
+                span, String.valueOf((System.currentTimeMillis() - state.startTime) / 1000.0));
         }
     }
 
